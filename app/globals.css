@@ -1,0 +1,25 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #ffffff;
+  --foreground: #111b21;
+  --sidebar: #f0f2f5;
+  --brand-yellow: #ffd93d;
+  --whatsapp-green: #25d366;
+  --instagram-pink: #e1306c;
+  --bubble-client: #d9fdd3;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
