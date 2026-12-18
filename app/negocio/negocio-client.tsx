@@ -4,17 +4,6 @@ import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { LanguageSwitcher } from "@/components/language-switcher";
 
-type BusinessProfile = {
-  id: string;
-  user_id: string;
-  name: string;
-  description: string | null;
-  products: string | null;
-  business_hours: string | null;
-  contact_phone: string | null;
-  address: string | null;
-};
-
 export default function NegocioClient() {
   const supabase = createClient();
 
@@ -56,6 +45,7 @@ export default function NegocioClient() {
 
   useEffect(() => {
     loadProfile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [supabase]);
 
   async function handleSave(e: React.FormEvent) {
