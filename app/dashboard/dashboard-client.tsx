@@ -8,7 +8,10 @@ import type { Locale } from "@/lib/i18n/translations";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import type { Conversation, Message } from "@/lib/supabase/types";
 
-type ConversationWithLast = Conversation & { lastMessage?: Message };
+type ConversationWithLast = Conversation & {
+  lastMessage?: Message;
+  auto_reply_enabled?: boolean;
+};
 
 const BCP47: Record<Locale, string> = {
   es: "es-ES",
@@ -215,6 +218,15 @@ export default function DashboardClient() {
           <div className="flex items-center gap-2">
             <LanguageSwitcher />
             <button
+              onClick={() => router.push("/negocio")}
+              className="rounded-full p-2 text-gray-600 hover:bg-gray-200"
+              title="Perfil del negocio"
+            >
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+              </svg>
+            </button>
+            <button
               onClick={() => router.push("/conectar")}
               className="rounded-full p-2 text-gray-600 hover:bg-gray-200"
               title={t.dashboard.connectChannels}
@@ -300,20 +312,37 @@ export default function DashboardClient() {
       <main className="hidden flex-1 flex-col bg-[#efeae2] md:flex">
         {selected ? (
           <>
-            <header className="flex items-center gap-3 bg-[#f0f2f5] px-4 py-3 shadow-sm">
-              <div
-                className={`flex h-10 w-10 items-center justify-center rounded-full text-white ${avatarColor(selected.contact_name)}`}
-              >
-                {initials(selected.contact_name)}
+            <header className="flex items-center justify-between bg-[#f0f2f5] px-4 py-3 shadow-sm">
+              <div className="flex items-center gap-3">
+                <div
+                  className={`flex h-10 w-10 items-center justify-center rounded-full text-white ${avatarColor(selected.contact_name)}`}
+                >
+                  {initials(selected.contact_name)}
+                </div>
+                <div>
+                  <p className="font-medium text-[#111b21]">{selected.contact_name}</p>
+                  <p className="text-xs text-gray-500">
+                    {selected.channel === "whatsapp"
+                      ? "WhatsApp Business"
+                      : "Instagram"}
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="font-medium text-[#111b21]">{selected.contact_name}</p>
-                <p className="text-xs text-gray-500">
-                  {selected.channel === "whatsapp"
-                    ? "WhatsApp Business"
-                    : "Instagram"}
-                </p>
-              </div>
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={selected.auto_reply_enabled ?? false}
+                  onChange={async (e) => {
+                    await supabase
+                      .from("conversations")
+                      .update({ auto_reply_enabled: e.target.checked })
+                      .eq("id", selected.id);
+                    loadConversations();
+                  }}
+                  className="h-4 w-4 accent-[#25d366]"
+                />
+                <span className="text-gray-600">Auto-responder IA</span>
+              </label>
             </header>
 
             <div className="flex-1 space-y-1 overflow-y-auto px-6 py-4">

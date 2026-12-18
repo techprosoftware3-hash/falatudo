@@ -6,7 +6,14 @@ const LANGUAGE_NAMES: Record<string, string> = {
   en: "English",
 };
 
-function buildSystemPrompt(locale: string) {
+function buildSystemPrompt(locale: string, businessProfile?: {
+  name: string;
+  description?: string;
+  products?: string;
+  business_hours?: string;
+  contact_phone?: string;
+  address?: string;
+}) {
   const lang = LANGUAGE_NAMES[locale] ?? LANGUAGE_NAMES.pt;
   const isPt = locale === "pt";
 
@@ -18,7 +25,18 @@ function buildSystemPrompt(locale: string) {
     ? 'uma loja de Caxias do Sul, Rio Grande do Sul, Brasil'
     : "a small store in Caxias do Sul, Brazil";
 
-  return `Eres un asistente de ventas de "FalaTudo", ${sellerDesc}.
+  let context = "";
+  if (businessProfile) {
+    context = `\n\nINFORMACIÓN DEL NEGOCIO:\n`;
+    if (businessProfile.name) context += `- Nombre: ${businessProfile.name}\n`;
+    if (businessProfile.description) context += `- Descripción: ${businessProfile.description}\n`;
+    if (businessProfile.products) context += `- Productos/Servicios: ${businessProfile.products}\n`;
+    if (businessProfile.business_hours) context += `- Horarios: ${businessProfile.business_hours}\n`;
+    if (businessProfile.contact_phone) context += `- Teléfono: ${businessProfile.contact_phone}\n`;
+    if (businessProfile.address) context += `- Dirección: ${businessProfile.address}\n`;
+  }
+
+  return `Eres un asistente de ventas de "FalaTudo", ${sellerDesc}.${context}
 Tu función es sugerir respuestas cortas, amigables y profesionales para que el emprendedor responda a clientes por WhatsApp o Instagram.
 
 Reglas:
@@ -32,7 +50,7 @@ Reglas:
 
 export async function POST(req: NextRequest) {
   try {
-    const { text, channel, locale } = await req.json();
+    const { text, channel, locale, businessProfile } = await req.json();
 
     if (!text || typeof text !== "string") {
       return NextResponse.json(
@@ -63,7 +81,7 @@ export async function POST(req: NextRequest) {
         temperature: 0.7,
         max_tokens: 150,
         messages: [
-          { role: "system", content: buildSystemPrompt(locale ?? "pt") },
+          { role: "system", content: buildSystemPrompt(locale ?? "pt", businessProfile) },
           {
             role: "user",
             content: `Channel: ${channelLabel}.\nCustomer message: "${text}"\nSuggested reply:`,

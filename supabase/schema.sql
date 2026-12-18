@@ -31,6 +31,7 @@ create table if not exists public.conversations (
   contact_name text not null,
   contact_phone text not null, -- wa_id / IGSID do contato
   last_message_at timestamptz not null default now(),
+  auto_reply_enabled boolean not null default false,
   created_at timestamptz not null default now(),
   unique (user_id, channel, contact_phone)
 );
@@ -44,16 +45,33 @@ create table if not exists public.messages (
   created_at timestamptz not null default now()
 );
 
+-- Perfil do negócio (dados para contexto da IA)
+create table if not exists public.business_profiles (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.users (id) on delete cascade,
+  name text not null,
+  description text,
+  products text, -- lista de produtos/serviços (texto livre)
+  business_hours text, -- horários de atendimento
+  contact_phone text,
+  address text,
+  created_at timestamptz not null default now(),
+  unique (user_id)
+);
+
 create index if not exists messages_conversation_idx
   on public.messages (conversation_id, created_at);
 create index if not exists conversations_user_idx
   on public.conversations (user_id, last_message_at desc);
+create index if not exists business_profiles_user_idx
+  on public.business_profiles (user_id);
 
 -- Row Level Security
 alter table public.users enable row level security;
 alter table public.channel_accounts enable row level security;
 alter table public.conversations enable row level security;
 alter table public.messages enable row level security;
+alter table public.business_profiles enable row level security;
 
 create policy "users own profile" on public.users
   for all using (auth.uid() = id) with check (auth.uid() = id);
@@ -76,6 +94,9 @@ create policy "messages via conversation" on public.messages
       where c.id = conversation_id and c.user_id = auth.uid()
     )
   );
+
+create policy "own business profile" on public.business_profiles
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- Trigger: cria perfil automaticamente no signup
 create or replace function public.handle_new_user()

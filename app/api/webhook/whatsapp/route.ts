@@ -100,6 +100,67 @@ export async function POST(req: NextRequest) {
           sender: msg.echo ? "entrepreneur" : "client",
           text,
         });
+
+        // Auto-responder si está activado y el mensaje es del cliente
+        if (!msg.echo) {
+          const { data: convWithAuto } = await supabase
+            .from("conversations")
+            .select("auto_reply_enabled")
+            .eq("id", conv.id)
+            .single();
+
+          if (convWithAuto?.auto_reply_enabled) {
+            const { data: businessProfile } = await supabase
+              .from("business_profiles")
+              .select("*")
+              .eq("user_id", account.user_id)
+              .maybeSingle();
+
+            const aiRes = await fetch(
+              `${process.env.NEXT_PUBLIC_APP_URL}/api/ai-suggest`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  text,
+                  channel: "whatsapp",
+                  locale: "pt",
+                  businessProfile,
+                }),
+              }
+            );
+
+            if (aiRes.ok) {
+              const aiData = await aiRes.json();
+              const suggestion = aiData.suggestion;
+              if (suggestion) {
+                // Guardar y enviar respuesta automática
+                await supabase.from("messages").insert({
+                  conversation_id: conv.id,
+                  sender: "entrepreneur",
+                  text: suggestion,
+                });
+
+                await fetch(
+                  `https://graph.facebook.com/v21.0/${phoneNumberId}/messages`,
+                  {
+                    method: "POST",
+                    headers: {
+                      "Content-Type": "application/json",
+                      Authorization: `Bearer ${account.access_token}`,
+                    },
+                    body: JSON.stringify({
+                      messaging_product: "whatsapp",
+                      to: msg.from,
+                      type: "text",
+                      text: { body: suggestion },
+                    }),
+                  }
+                );
+              }
+            }
+          }
+        }
       }
     }
   }
