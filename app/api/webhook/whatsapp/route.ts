@@ -66,7 +66,14 @@ Reglas:
 - Devuelve SOLO el texto de la sugerencia, sin comillas ni explicaciones.`;
 }
 
-async function generateSuggestion(text: string, channel: string, locale: string, businessProfile?: any) {
+async function generateSuggestion(text: string, channel: string, locale: string, businessProfile?: {
+  name: string;
+  description?: string;
+  products?: string;
+  business_hours?: string;
+  contact_phone?: string;
+  address?: string;
+}) {
   const channelLabel =
     channel === "instagram"
       ? locale === "pt"
