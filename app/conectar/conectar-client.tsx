@@ -20,7 +20,7 @@ export default function ConectarClient() {
     : null;
 
   const instagramUrl = appId
-    ? `https://www.facebook.com/v21.0/dialog/oauth?client_id=${appId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent("instagram_basic,instagram_manage_messages,pages_show_list,pages_messaging")}&state=instagram`
+    ? `https://www.facebook.com/v21.0/dialog/oauth?client_id=${appId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent("pages_read_engagement,pages_manage_metadata")}&state=instagram`
     : null;
 
   async function handleConnect(channel: "whatsapp" | "instagram") {
