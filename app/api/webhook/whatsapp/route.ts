@@ -42,6 +42,12 @@ type MetaWebhookBody = {
   }[];
 };
 
+type WebhookResponse = {
+  received: boolean;
+  auto_reply_attempted?: boolean;
+  auto_reply_error?: string;
+};
+
 export async function POST(req: NextRequest) {
   const supabase = createServiceClient();
   const body = (await req.json()) as MetaWebhookBody;
@@ -170,6 +176,11 @@ export async function POST(req: NextRequest) {
             } else {
               const err = await aiRes.text();
               console.error("[WhatsApp webhook] AI error:", err);
+              return NextResponse.json({
+                received: true,
+                auto_reply_attempted: true,
+                auto_reply_error: `AI error: ${err}`,
+              } as WebhookResponse);
             }
           }
         }
@@ -177,5 +188,5 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ received: true });
+  return NextResponse.json({ received: true } as WebhookResponse);
 }
