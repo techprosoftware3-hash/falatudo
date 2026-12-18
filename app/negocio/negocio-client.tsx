@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { useI18n } from "@/lib/i18n/provider";
 import { LanguageSwitcher } from "@/components/language-switcher";
 
 type BusinessProfile = {
@@ -18,9 +17,7 @@ type BusinessProfile = {
 
 export default function NegocioClient() {
   const supabase = createClient();
-  const { t } = useI18n();
 
-  const [profile, setProfile] = useState<BusinessProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
@@ -31,10 +28,6 @@ export default function NegocioClient() {
     contact_phone: "",
     address: "",
   });
-
-  useEffect(() => {
-    loadProfile();
-  }, []);
 
   async function loadProfile() {
     const {
@@ -49,7 +42,6 @@ export default function NegocioClient() {
       .maybeSingle();
 
     if (data) {
-      setProfile(data);
       setForm({
         name: data.name,
         description: data.description ?? "",
@@ -61,6 +53,10 @@ export default function NegocioClient() {
     }
     setLoading(false);
   }
+
+  useEffect(() => {
+    loadProfile();
+  }, [supabase]);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
