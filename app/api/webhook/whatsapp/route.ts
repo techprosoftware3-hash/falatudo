@@ -103,18 +103,24 @@ export async function POST(req: NextRequest) {
 
         // Auto-responder si está activado y el mensaje es del cliente
         if (!msg.echo) {
+          console.log("[WhatsApp webhook] Checking auto-reply for conversation", conv.id);
           const { data: convWithAuto } = await supabase
             .from("conversations")
             .select("auto_reply_enabled")
             .eq("id", conv.id)
             .single();
 
+          console.log("[WhatsApp webhook] auto_reply_enabled:", convWithAuto?.auto_reply_enabled);
+
           if (convWithAuto?.auto_reply_enabled) {
+            console.log("[WhatsApp webhook] Fetching business profile...");
             const { data: businessProfile } = await supabase
               .from("business_profiles")
               .select("*")
               .eq("user_id", account.user_id)
               .maybeSingle();
+
+            console.log("[WhatsApp webhook] businessProfile:", businessProfile);
 
             const aiRes = await fetch(
               `${process.env.NEXT_PUBLIC_APP_URL}/api/ai-suggest`,
@@ -130,9 +136,11 @@ export async function POST(req: NextRequest) {
               }
             );
 
+            console.log("[WhatsApp webhook] AI response status:", aiRes.status);
             if (aiRes.ok) {
               const aiData = await aiRes.json();
               const suggestion = aiData.suggestion;
+              console.log("[WhatsApp webhook] AI suggestion:", suggestion);
               if (suggestion) {
                 // Guardar y enviar respuesta automática
                 await supabase.from("messages").insert({
@@ -157,7 +165,11 @@ export async function POST(req: NextRequest) {
                     }),
                   }
                 );
+                console.log("[WhatsApp webhook] Auto-reply sent to WhatsApp");
               }
+            } else {
+              const err = await aiRes.text();
+              console.error("[WhatsApp webhook] AI error:", err);
             }
           }
         }
