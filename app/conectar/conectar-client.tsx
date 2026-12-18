@@ -16,11 +16,11 @@ export default function ConectarClient() {
   const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/oauth/callback`;
 
   const whatsappUrl = appId
-    ? `https://www.facebook.com/v21.0/dialog/oauth?client_id=${appId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent("whatsapp_business_management,whatsapp_business_messaging,business_management")}&state=whatsapp`
+    ? `https://www.facebook.com/v21.0/dialog/oauth?client_id=${appId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent("email,public_profile")}&state=whatsapp`
     : null;
 
   const instagramUrl = appId
-    ? `https://www.facebook.com/v21.0/dialog/oauth?client_id=${appId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent("pages_read_engagement,pages_manage_metadata")}&state=instagram`
+    ? `https://www.facebook.com/v21.0/dialog/oauth?client_id=${appId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent("email,public_profile")}&state=instagram`
     : null;
 
   async function handleConnect(channel: "whatsapp" | "instagram") {
