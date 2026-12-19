@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
   const accountSid = account.metadata?.account_sid;
 
   // Upsert conversation
-  const { data: conv, error: convErr } = await supabase
+  const { error: upsertErr } = await supabase
     .from("conversations")
     .upsert(
       {
@@ -69,13 +69,25 @@ export async function POST(req: NextRequest) {
         last_message_at: new Date().toISOString(),
       },
       { onConflict: "user_id,channel,contact_phone" }
-    )
+    );
+
+  if (upsertErr) {
+    console.error("[WhatsApp Twilio webhook] Error upserting conversation:", upsertErr);
+    return NextResponse.json({ error: "Failed to upsert conversation" }, { status: 500 });
+  }
+
+  // Then select the conversation
+  const { data: conv, error: convErr } = await supabase
+    .from("conversations")
     .select("id, auto_reply_enabled")
+    .eq("user_id", account.user_id)
+    .eq("channel", "whatsapp")
+    .eq("contact_phone", fromNumber)
     .single();
 
   if (convErr || !conv) {
-    console.error("[WhatsApp Twilio webhook] Error upserting conversation:", convErr);
-    return NextResponse.json({ error: "Failed to upsert conversation" }, { status: 500 });
+    console.error("[WhatsApp Twilio webhook] Error selecting conversation:", convErr);
+    return NextResponse.json({ error: "Failed to select conversation" }, { status: 500 });
   }
 
   await supabase.from("messages").insert({
@@ -89,7 +101,7 @@ export async function POST(req: NextRequest) {
     .from("users")
     .select("email")
     .eq("id", account.user_id)
-    .single();
+    .maybeSingle();
 
   await notifyNewMessage({
     userId: account.user_id,
