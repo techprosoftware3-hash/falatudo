@@ -81,42 +81,56 @@ export async function POST(req: NextRequest) {
   });
 
   // Auto-reply if enabled
-  if (await shouldAutoReply(account.user_id, conv.auto_reply_enabled)) {
-    const suggestion = await generateChatbotResponse(
-      account.user_id,
-      bodyText,
-      "whatsapp"
-    );
+  try {
+    console.log("[WhatsApp Twilio webhook] Checking auto-reply. conv.auto_reply_enabled:", conv.auto_reply_enabled);
+    const shouldReply = await shouldAutoReply(account.user_id, conv.auto_reply_enabled);
+    console.log("[WhatsApp Twilio webhook] shouldAutoReply result:", shouldReply);
 
-    if (suggestion && accountSid && authToken) {
-      await supabase.from("messages").insert({
-        conversation_id: conv.id,
-        sender: "entrepreneur",
-        text: suggestion,
-      });
+    if (shouldReply) {
+      console.log("[WhatsApp Twilio webhook] Generating chatbot response...");
+      const suggestion = await generateChatbotResponse(
+        account.user_id,
+        bodyText,
+        "whatsapp"
+      );
+      console.log("[WhatsApp Twilio webhook] Generated suggestion:", suggestion);
 
-      // Send via Twilio API
-      try {
-        await fetch(
-          `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/x-www-form-urlencoded",
-              Authorization: `Basic ${btoa(`${accountSid}:${authToken}`)}`,
-            },
-            body: new URLSearchParams({
-              From: to,
-              To: from,
-              Body: suggestion,
-            }),
-          }
-        );
-        console.log("[WhatsApp Twilio webhook] Auto-reply sent");
-      } catch (error) {
-        console.error("[WhatsApp Twilio webhook] Error sending reply:", error);
+      if (suggestion && accountSid && authToken) {
+        console.log("[WhatsApp Twilio webhook] Saving auto-reply to database...");
+        await supabase.from("messages").insert({
+          conversation_id: conv.id,
+          sender: "entrepreneur",
+          text: suggestion,
+        });
+
+        // Send via Twilio API
+        try {
+          console.log("[WhatsApp Twilio webhook] Sending via Twilio API...");
+          await fetch(
+            `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+                Authorization: `Basic ${btoa(`${accountSid}:${authToken}`)}`,
+              },
+              body: new URLSearchParams({
+                From: to,
+                To: from,
+                Body: suggestion,
+              }),
+            }
+          );
+          console.log("[WhatsApp Twilio webhook] Auto-reply sent successfully");
+        } catch (error) {
+          console.error("[WhatsApp Twilio webhook] Error sending reply:", error);
+        }
+      } else {
+        console.log("[WhatsApp Twilio webhook] Skipping reply - no suggestion or missing credentials");
       }
     }
+  } catch (error) {
+    console.error("[WhatsApp Twilio webhook] Error in auto-reply process:", error);
   }
 
   // Return TwiML to acknowledge receipt
