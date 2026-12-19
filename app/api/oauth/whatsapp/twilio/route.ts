@@ -17,6 +17,7 @@ export async function POST(req: Request) {
   }
 
   // Verify Twilio credentials
+  let verifyData: any;
   try {
     // Check if user provided an API Key SID instead of Account SID
     if (accountSid.startsWith("SK")) {
@@ -47,7 +48,7 @@ export async function POST(req: Request) {
       }, { status: 400 });
     }
 
-    const verifyData = await verifyRes.json();
+    verifyData = await verifyRes.json();
     console.log("[Twilio] Verification data:", verifyData);
 
     if (!verifyData.friendly_name) {
@@ -74,13 +75,14 @@ export async function POST(req: Request) {
     name: `WhatsApp (${phoneNumber})`,
     access_token: authToken,
     provider: "twilio",
-    metadata: { account_sid: accountSid, twilio_phone_number: verifyData.sid },
+    metadata: { account_sid: accountSid, twilio_phone_number: verifyData?.sid || accountSid },
   });
 
   if (error) {
     console.error("Error saving WhatsApp account:", error);
-    return NextResponse.json({ error: "Failed to save account" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to save account", details: error.message }, { status: 500 });
   }
 
+  console.log("[Twilio] Account saved successfully");
   return NextResponse.json({ success: true });
 }
