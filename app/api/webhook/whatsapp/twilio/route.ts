@@ -72,58 +72,87 @@ export async function POST(req: NextRequest) {
   const accountSid = account.metadata?.account_sid;
 
   // Upsert conversation
-  const { error: upsertErr } = await supabase
-    .from("conversations")
-    .upsert(
-      {
-        user_id: account.user_id,
-        channel: "whatsapp",
-        contact_name: contactName,
-        contact_phone: fromNumber,
-        last_message_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,channel,contact_phone" }
-    );
+  try {
+    console.log("[WhatsApp Twilio webhook] Upserting conversation...");
+    const { error: upsertErr } = await supabase
+      .from("conversations")
+      .upsert(
+        {
+          user_id: account.user_id,
+          channel: "whatsapp",
+          contact_name: contactName,
+          contact_phone: fromNumber,
+          last_message_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id,channel,contact_phone" }
+      );
 
-  if (upsertErr) {
-    console.error("[WhatsApp Twilio webhook] Error upserting conversation:", upsertErr);
-    return NextResponse.json({ error: "Failed to upsert conversation" }, { status: 500 });
+    if (upsertErr) {
+      console.error("[WhatsApp Twilio webhook] Error upserting conversation:", upsertErr);
+      return NextResponse.json({ error: "Failed to upsert conversation" }, { status: 500 });
+    }
+  } catch (error) {
+    console.error("[WhatsApp Twilio webhook] Exception in upsert:", error);
+    return NextResponse.json({ error: "Exception in upsert" }, { status: 500 });
   }
 
   // Then select the conversation
-  const { data: conv, error: convErr } = await supabase
-    .from("conversations")
-    .select("id, auto_reply_enabled")
-    .eq("user_id", account.user_id)
-    .eq("channel", "whatsapp")
-    .eq("contact_phone", fromNumber)
-    .single();
+  let conv;
+  try {
+    console.log("[WhatsApp Twilio webhook] Selecting conversation...");
+    const { data: convData, error: convErr } = await supabase
+      .from("conversations")
+      .select("id, auto_reply_enabled")
+      .eq("user_id", account.user_id)
+      .eq("channel", "whatsapp")
+      .eq("contact_phone", fromNumber)
+      .maybeSingle();
 
-  if (convErr || !conv) {
-    console.error("[WhatsApp Twilio webhook] Error selecting conversation:", convErr);
-    return NextResponse.json({ error: "Failed to select conversation" }, { status: 500 });
+    if (convErr) {
+      console.error("[WhatsApp Twilio webhook] Error selecting conversation:", convErr);
+      return NextResponse.json({ error: "Failed to select conversation" }, { status: 500 });
+    }
+    conv = convData;
+  } catch (error) {
+    console.error("[WhatsApp Twilio webhook] Exception in select conversation:", error);
+    return NextResponse.json({ error: "Exception in select conversation" }, { status: 500 });
   }
 
-  await supabase.from("messages").insert({
-    conversation_id: conv.id,
-    sender: "client",
-    text: bodyText,
-  });
+  if (!conv) {
+    console.error("[WhatsApp Twilio webhook] Conversation not found after upsert");
+    return NextResponse.json({ error: "Conversation not found" }, { status: 500 });
+  }
+
+  try {
+    console.log("[WhatsApp Twilio webhook] Inserting message...");
+    await supabase.from("messages").insert({
+      conversation_id: conv.id,
+      sender: "client",
+      text: bodyText,
+    });
+  } catch (error) {
+    console.error("[WhatsApp Twilio webhook] Exception in insert message:", error);
+  }
 
   // Send notification
-  const { data: userData } = await supabase
-    .from("users")
-    .select("email")
-    .eq("id", account.user_id)
-    .maybeSingle();
+  try {
+    console.log("[WhatsApp Twilio webhook] Fetching user data for notification...");
+    const { data: userData } = await supabase
+      .from("users")
+      .select("email")
+      .eq("id", account.user_id)
+      .maybeSingle();
 
-  await notifyNewMessage({
-    userId: account.user_id,
-    userEmail: userData?.email,
-    contactName,
-    channel: "WhatsApp",
-    message: bodyText,
-  });
+    await notifyNewMessage({
+      userId: account.user_id,
+      userEmail: userData?.email,
+      contactName,
+      channel: "WhatsApp",
+      message: bodyText,
+    });
+  } catch (error) {
+    console.error("[WhatsApp Twilio webhook] Exception in notification:", error);
+  }
 
   // Auto-reply if enabled
   try {
