@@ -4,10 +4,11 @@ import { notifyNewMessage } from "@/lib/notifications";
 import { shouldAutoReply, generateChatbotResponse } from "@/lib/chatbot";
 
 export async function POST(req: NextRequest) {
-  const supabase = createServiceClient();
-  const body = await req.text();
+  try {
+    const supabase = createServiceClient();
+    const body = await req.text();
 
-  console.log("[WhatsApp Twilio webhook] received:", body);
+    console.log("[WhatsApp Twilio webhook] received:", body);
 
   // Parse Twilio form data
   const params = new URLSearchParams(body);
@@ -33,18 +34,31 @@ export async function POST(req: NextRequest) {
   // If not found, try to find by Twilio sandbox number or the most recent Twilio account
   if (!account) {
     console.log("[WhatsApp Twilio webhook] No account found for:", to, "trying fallback...");
-    // Try to find any WhatsApp Twilio account (for sandbox usage)
-    const { data: accounts } = await supabase
-      .from("channel_accounts")
-      .select("user_id, access_token, metadata, created_at")
-      .eq("channel", "whatsapp")
-      .eq("provider", "twilio");
+    try {
+      // Try to find any WhatsApp Twilio account (for sandbox usage)
+      const { data: accounts, error: accountsError } = await supabase
+        .from("channel_accounts")
+        .select("user_id, access_token, metadata, created_at")
+        .eq("channel", "whatsapp")
+        .eq("provider", "twilio");
 
-    if (accounts && accounts.length > 0) {
-      // Sort by created_at descending and take the first one
-      account = accounts.sort((a, b) => 
-        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-      )[0];
+      console.log("[WhatsApp Twilio webhook] Fallback query result:", accounts, "error:", accountsError);
+
+      if (accountsError) {
+        console.error("[WhatsApp Twilio webhook] Error in fallback query:", accountsError);
+      }
+
+      if (accounts && Array.isArray(accounts) && accounts.length > 0) {
+        // Sort by created_at descending and take the first one
+        account = accounts.sort((a, b) => {
+          const dateA = a.created_at ? new Date(a.created_at).getTime() : 0;
+          const dateB = b.created_at ? new Date(b.created_at).getTime() : 0;
+          return dateB - dateA;
+        })[0];
+        console.log("[WhatsApp Twilio webhook] Using fallback account:", account.user_id);
+      }
+    } catch (error) {
+      console.error("[WhatsApp Twilio webhook] Error in fallback logic:", error);
     }
   }
 
@@ -171,4 +185,15 @@ export async function POST(req: NextRequest) {
   return new NextResponse(twiml, {
     headers: { "Content-Type": "text/xml" },
   });
+  } catch (error) {
+    console.error("[WhatsApp Twilio webhook] Unhandled error:", error);
+    return new NextResponse(
+      `<?xml version="1.0" encoding="UTF-8"?>
+<Response></Response>`,
+      {
+        headers: { "Content-Type": "text/xml" },
+        status: 200
+      }
+    );
+  }
 }
