@@ -15,7 +15,6 @@ export default function ConectarClient() {
   const [showWhatsAppProviderModal, setShowWhatsAppProviderModal] = useState(false);
   const [showTwilioModal, setShowTwilioModal] = useState(false);
   const [telegramForm, setTelegramForm] = useState({ botToken: "", botUsername: "" });
-  const [whatsappProvider, setWhatsappProvider] = useState<"meta" | "twilio" | null>(null);
   const [twilioForm, setTwilioForm] = useState({ accountSid: "", authToken: "", phoneNumber: "" });
 
   const appId = process.env.NEXT_PUBLIC_META_APP_ID;
@@ -62,7 +61,6 @@ export default function ConectarClient() {
   }
 
   async function handleWhatsappProviderSelect(provider: "meta" | "twilio") {
-    setWhatsappProvider(provider);
     setShowWhatsAppProviderModal(false);
 
     if (provider === "meta") {
@@ -73,7 +71,6 @@ export default function ConectarClient() {
       setLoading("whatsapp");
       window.location.href = whatsappUrl;
     } else if (provider === "twilio") {
-      setShowWhatsAppProviderModal(false);
       setShowTwilioModal(true);
     }
   }

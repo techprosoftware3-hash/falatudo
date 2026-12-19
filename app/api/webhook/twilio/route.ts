@@ -4,7 +4,7 @@ import { notifyNewMessage } from "@/lib/notifications";
 import { shouldAutoReply, generateChatbotResponse } from "@/lib/chatbot";
 
 // GET endpoint for Twilio webhook verification (optional)
-export async function GET(req: NextRequest) {
+export async function GET() {
   return new NextResponse("Twilio webhook is active", { status: 200 });
 }
 
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   const from = formData.get("From") as string; // Phone number of the sender
   const to = formData.get("To") as string; // Twilio phone number
   const body = formData.get("Body") as string; // Message content
-  const messageSid = formData.get("MessageSid") as string;
+  // const messageSid = formData.get("MessageSid") as string;
 
   if (!from || !to || !body) {
     console.error("[Twilio webhook] Missing required fields");
