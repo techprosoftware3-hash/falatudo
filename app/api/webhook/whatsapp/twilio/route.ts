@@ -36,13 +36,16 @@ export async function POST(req: NextRequest) {
     // Try to find any WhatsApp Twilio account (for sandbox usage)
     const { data: accounts } = await supabase
       .from("channel_accounts")
-      .select("user_id, access_token, metadata")
+      .select("user_id, access_token, metadata, created_at")
       .eq("channel", "whatsapp")
-      .eq("provider", "twilio")
-      .order("created_at", { ascending: false })
-      .limit(1);
+      .eq("provider", "twilio");
 
-    account = accounts?.[0] || null;
+    if (accounts && accounts.length > 0) {
+      // Sort by created_at descending and take the first one
+      account = accounts.sort((a, b) => 
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      )[0];
+    }
   }
 
   if (!account) {
