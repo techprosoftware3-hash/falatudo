@@ -66,9 +66,9 @@ export async function getUserNotificationPreferences(userId: string) {
     .from("notification_preferences")
     .select("*")
     .eq("user_id", userId)
-    .single();
+    .maybeSingle();
 
-  if (error) {
+  if (error || !data) {
     // Create default preferences if not exist
     const { data: newPrefs } = await supabase
       .from("notification_preferences")
@@ -79,7 +79,7 @@ export async function getUserNotificationPreferences(userId: string) {
         email_weekly_summary: false,
       })
       .select()
-      .single();
+      .maybeSingle();
 
     return newPrefs;
   }
