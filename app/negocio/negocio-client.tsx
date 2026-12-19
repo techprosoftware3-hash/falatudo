@@ -192,7 +192,7 @@ export default function NegocioClient() {
         business_hours: form.business_hours || null,
         contact_phone: form.contact_phone || null,
         address: form.address || null,
-      });
+      }, { onConflict: "user_id" });
 
     setSaving(false);
 
