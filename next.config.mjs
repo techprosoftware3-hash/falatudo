@@ -8,6 +8,8 @@ const nextConfig = {
     // Disable TypeScript errors during production builds for faster builds
     ignoreBuildErrors: true,
   },
+  // Increase timeout for static page generation
+  staticPageGenerationTimeout: 120,
 };
 
 export default nextConfig;
