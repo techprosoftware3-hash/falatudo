@@ -51,12 +51,12 @@ export async function POST(req: NextRequest) {
     .update({ last_message_at: new Date().toISOString() })
     .eq("id", conv.id);
 
-  // Tenta enviar pela API da Meta (best-effort — a mensagem já está salva)
+  // Tenta enviar pela API (best-effort — a mensagem já está salva)
   try {
     const service = createServiceClient();
     const { data: account } = await service
       .from("channel_accounts")
-      .select("external_id, access_token")
+      .select("external_id, access_token, provider, metadata")
       .eq("user_id", user.id)
       .eq("channel", conv.channel)
       .limit(1)
@@ -64,22 +64,46 @@ export async function POST(req: NextRequest) {
 
     if (account?.access_token) {
       if (conv.channel === "whatsapp") {
-        await fetch(
-          `https://graph.facebook.com/v21.0/${account.external_id}/messages`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${account.access_token}`,
-            },
-            body: JSON.stringify({
-              messaging_product: "whatsapp",
-              to: conv.contact_phone,
-              type: "text",
-              text: { body: text },
-            }),
+        // Check provider to determine which API to use
+        if (account.provider === "twilio") {
+          // Send via Twilio
+          const accountSid = account.metadata?.account_sid;
+          if (accountSid) {
+            await fetch(
+              `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`,
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/x-www-form-urlencoded",
+                  Authorization: `Basic ${btoa(`${accountSid}:${account.access_token}`)}`,
+                },
+                body: new URLSearchParams({
+                  From: account.external_id,
+                  To: `whatsapp:${conv.contact_phone}`,
+                  Body: text,
+                }),
+              }
+            );
           }
-        );
+        } else {
+          // Send via Meta (default or explicitly meta)
+          await fetch(
+            `https://graph.facebook.com/v21.0/${account.external_id}/messages`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${account.access_token}`,
+              },
+              body: JSON.stringify({
+                messaging_product: "whatsapp",
+                to: conv.contact_phone,
+                type: "text",
+                text: { body: text },
+              }),
+            }
+          );
+        }
       } else {
         // Instagram Messaging (Messenger Platform para contas profissionais)
         await fetch("https://graph.facebook.com/v21.0/me/messages", {
@@ -97,7 +121,7 @@ export async function POST(req: NextRequest) {
       }
     }
   } catch (err) {
-    console.error("Meta send error:", err);
+    console.error("Send error:", err);
   }
 
   return NextResponse.json({ ok: true, id: msg.id });

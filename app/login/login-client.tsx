@@ -32,7 +32,24 @@ export default function LoginClient() {
       return;
     }
 
-    router.push("/dashboard");
+    // Check if user has completed onboarding
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data: onboardingData } = await supabase
+        .from("onboarding_progress")
+        .select("*")
+        .eq("user_id", user.id);
+
+      // If no onboarding progress or not all steps completed, go to onboarding
+      const completedSteps = onboardingData?.filter((p) => p.completed).length || 0;
+      if (completedSteps < 3) {
+        router.push("/onboarding");
+      } else {
+        router.push("/dashboard");
+      }
+    } else {
+      router.push("/dashboard");
+    }
     router.refresh();
   }
 

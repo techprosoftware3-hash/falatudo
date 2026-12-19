@@ -1,0 +1,129 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createServiceClient } from "@/lib/supabase/service";
+import { notifyNewMessage } from "@/lib/notifications";
+import { shouldAutoReply, generateChatbotResponse } from "@/lib/chatbot";
+
+export async function POST(req: NextRequest) {
+  const supabase = createServiceClient();
+  const body = await req.text();
+
+  console.log("[WhatsApp Twilio webhook] received:", body);
+
+  // Parse Twilio form data
+  const params = new URLSearchParams(body);
+  const messageSid = params.get("MessageSid");
+  const from = params.get("From"); // Formato: whatsapp:+5491112345678
+  const to = params.get("To"); // Tu número de Twilio
+  const bodyText = params.get("Body");
+  const fromNumber = from?.replace("whatsapp:", "") || from || "";
+
+  if (!bodyText) {
+    return NextResponse.json({ error: "No message body" }, { status: 400 });
+  }
+
+  // Find the user account by phone number
+  const { data: account } = await supabase
+    .from("channel_accounts")
+    .select("user_id, access_token, metadata")
+    .eq("channel", "whatsapp")
+    .eq("external_id", to)
+    .maybeSingle();
+
+  if (!account) {
+    console.log("[WhatsApp Twilio webhook] No account found for:", to);
+    return NextResponse.json({ error: "Account not found" }, { status: 404 });
+  }
+
+  const contactName = `Cliente ${fromNumber}`;
+  const authToken = account.access_token;
+  const accountSid = account.metadata?.account_sid;
+
+  // Upsert conversation
+  const { data: conv, error: convErr } = await supabase
+    .from("conversations")
+    .upsert(
+      {
+        user_id: account.user_id,
+        channel: "whatsapp",
+        contact_name: contactName,
+        contact_phone: fromNumber,
+        last_message_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,channel,contact_phone" }
+    )
+    .select("id, auto_reply_enabled")
+    .single();
+
+  if (convErr || !conv) {
+    console.error("[WhatsApp Twilio webhook] Error upserting conversation:", convErr);
+    return NextResponse.json({ error: "Failed to upsert conversation" }, { status: 500 });
+  }
+
+  await supabase.from("messages").insert({
+    conversation_id: conv.id,
+    sender: "client",
+    text: bodyText,
+  });
+
+  // Send notification
+  const { data: userData } = await supabase
+    .from("users")
+    .select("email")
+    .eq("id", account.user_id)
+    .single();
+
+  await notifyNewMessage({
+    userId: account.user_id,
+    userEmail: userData?.email,
+    contactName,
+    channel: "WhatsApp",
+    message: bodyText,
+  });
+
+  // Auto-reply if enabled
+  if (await shouldAutoReply(account.user_id, conv.auto_reply_enabled)) {
+    const suggestion = await generateChatbotResponse(
+      account.user_id,
+      bodyText,
+      "whatsapp"
+    );
+
+    if (suggestion && accountSid && authToken) {
+      await supabase.from("messages").insert({
+        conversation_id: conv.id,
+        sender: "entrepreneur",
+        text: suggestion,
+      });
+
+      // Send via Twilio API
+      try {
+        await fetch(
+          `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/x-www-form-urlencoded",
+              Authorization: `Basic ${btoa(`${accountSid}:${authToken}`)}`,
+            },
+            body: new URLSearchParams({
+              From: to,
+              To: from,
+              Body: suggestion,
+            }),
+          }
+        );
+        console.log("[WhatsApp Twilio webhook] Auto-reply sent");
+      } catch (error) {
+        console.error("[WhatsApp Twilio webhook] Error sending reply:", error);
+      }
+    }
+  }
+
+  // Return TwiML to acknowledge receipt
+  const twiml = `<?xml version="1.0" encoding="UTF-8"?>
+<Response></Response>`;
+
+  return new NextResponse(twiml, {
+    headers: { "Content-Type": "text/xml" },
+  });
+}

@@ -3,12 +3,27 @@
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import * as XLSX from "xlsx";
+
+type Product = {
+  id: string;
+  name: string;
+  color: string | null;
+  size: string | null;
+  model: string | null;
+  price: number | null;
+  description: string | null;
+  expiration_date: string | null;
+  created_at: string;
+};
 
 export default function NegocioClient() {
   const supabase = createClient();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [products, setProducts] = useState<Product[]>([]);
   const [form, setForm] = useState({
     name: "",
     description: "",
@@ -43,8 +58,118 @@ export default function NegocioClient() {
     setLoading(false);
   }
 
+  async function loadProducts() {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const { data } = await supabase
+      .from("products")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false });
+
+    if (data) {
+      setProducts(data);
+    }
+  }
+
+  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const res = await fetch("/api/products/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const result = await res.json();
+
+      if (!res.ok) {
+        alert("Error: " + (result.error || "Error al subir archivo"));
+        setUploading(false);
+        return;
+      }
+
+      alert(result.message);
+      await loadProducts();
+
+      // Mark onboarding step as complete
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (user) {
+        await supabase.from("onboarding_progress").upsert({
+          user_id: user.id,
+          step: "products",
+          completed: true,
+        });
+      }
+    } catch {
+      alert("Error al procesar el archivo");
+    }
+
+    setUploading(false);
+    // Reset input
+    e.target.value = "";
+  }
+
+  async function handleDeleteProduct(id: string) {
+    if (!confirm("¿Eliminar este producto?")) return;
+
+    const res = await fetch(`/api/products?id=${id}`, {
+      method: "DELETE",
+    });
+
+    if (res.ok) {
+      await loadProducts();
+    } else {
+      alert("Error al eliminar producto");
+    }
+  }
+
+  function downloadTemplate() {
+    // Crear datos de ejemplo
+    const templateData = [
+      {
+        nombre: "Producto ejemplo 1",
+        color: "Rojo",
+        tamaño: "M",
+        modelo: "Modelo A",
+        precio: 100,
+        descripcion: "Descripción del producto",
+        "fecha de vencimiento": "2025-12-31",
+      },
+      {
+        nombre: "Producto ejemplo 2",
+        color: "Azul",
+        tamaño: "L",
+        modelo: "Modelo B",
+        precio: 150,
+        descripcion: "Otra descripción",
+        "fecha de vencimiento": "2026-06-30",
+      },
+    ];
+
+    // Convertir a hoja de cálculo
+    const worksheet = XLSX.utils.json_to_sheet(templateData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Productos");
+
+    // Descargar
+    XLSX.writeFile(workbook, "modelo_productos.xlsx");
+  }
+
   useEffect(() => {
     loadProfile();
+    loadProducts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [supabase]);
 
@@ -75,6 +200,13 @@ export default function NegocioClient() {
       alert("Error al guardar: " + error.message);
       return;
     }
+
+    // Mark onboarding step as complete
+    await supabase.from("onboarding_progress").upsert({
+      user_id: user.id,
+      step: "profile",
+      completed: true,
+    });
 
     await loadProfile();
     alert("Datos guardados");
@@ -199,6 +331,83 @@ export default function NegocioClient() {
             {saving ? "Guardando..." : "Guardar"}
           </button>
         </form>
+
+        {/* Sección de productos */}
+        <div className="mt-8 rounded-2xl bg-white p-8 shadow-sm">
+          <div className="mb-6 flex items-center justify-between">
+            <h2 className="text-xl font-bold text-[#111b21]">
+              Catálogo de productos
+            </h2>
+            <div className="flex gap-2">
+              <button
+                onClick={downloadTemplate}
+                className="rounded-lg border border-gray-300 bg-white px-4 py-2 font-medium text-gray-700 transition hover:bg-gray-50"
+              >
+                Descargar modelo
+              </button>
+              <label className="cursor-pointer rounded-lg bg-[#25d366] px-4 py-2 font-semibold text-white transition hover:bg-[#1ebe5b] disabled:opacity-60">
+                {uploading ? "Subiendo..." : "Subir Excel"}
+                <input
+                  type="file"
+                  accept=".xlsx,.xls"
+                  onChange={handleFileUpload}
+                  disabled={uploading}
+                  className="hidden"
+                />
+              </label>
+            </div>
+          </div>
+
+          <p className="mb-4 text-sm text-gray-500">
+            El Excel debe tener las columnas: nombre, color, tamaño, modelo, precio, descripcion, fecha de vencimiento
+          </p>
+
+          {products.length === 0 ? (
+            <p className="py-8 text-center text-gray-500">
+              No hay productos cargados. Sube un archivo Excel para comenzar.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-gray-200 text-left">
+                    <th className="pb-3 font-medium text-gray-700">Nombre</th>
+                    <th className="pb-3 font-medium text-gray-700">Color</th>
+                    <th className="pb-3 font-medium text-gray-700">Tamaño</th>
+                    <th className="pb-3 font-medium text-gray-700">Modelo</th>
+                    <th className="pb-3 font-medium text-gray-700">Precio</th>
+                    <th className="pb-3 font-medium text-gray-700">Vencimiento</th>
+                    <th className="pb-3 font-medium text-gray-700"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {products.map((product) => (
+                    <tr key={product.id} className="border-b border-gray-100">
+                      <td className="py-3">{product.name}</td>
+                      <td className="py-3">{product.color || "-"}</td>
+                      <td className="py-3">{product.size || "-"}</td>
+                      <td className="py-3">{product.model || "-"}</td>
+                      <td className="py-3">{product.price ? `$${product.price}` : "-"}</td>
+                      <td className="py-3">
+                        {product.expiration_date
+                          ? new Date(product.expiration_date).toLocaleDateString()
+                          : "-"}
+                      </td>
+                      <td className="py-3 text-right">
+                        <button
+                          onClick={() => handleDeleteProduct(product.id)}
+                          className="text-red-500 hover:text-red-700"
+                        >
+                          Eliminar
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </div>
     </main>
   );

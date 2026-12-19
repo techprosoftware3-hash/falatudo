@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
 
   const { searchParams } = new URL(req.url);
   const code = searchParams.get("code");
-  const state = searchParams.get("state"); // "whatsapp" ou "instagram"
+  const state = searchParams.get("state"); // "whatsapp", "instagram" ou "messenger"
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
 
   if (!user) {
@@ -69,6 +69,25 @@ export async function GET(req: NextRequest) {
           { onConflict: "channel,external_id" }
         );
       }
+    } else if (state === "messenger") {
+      // Busca as páginas de Facebook para Messenger
+      const pagesRes = await fetch(
+        `https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token&access_token=${longToken}`
+      );
+      const pagesData = await pagesRes.json();
+
+      for (const page of pagesData.data ?? []) {
+        await service.from("channel_accounts").upsert(
+          {
+            user_id: user.id,
+            channel: "messenger",
+            external_id: page.id,
+            name: page.name,
+            access_token: page.access_token ?? longToken,
+          },
+          { onConflict: "channel,external_id" }
+        );
+      }
     } else {
       // WhatsApp: external_id = phone_number_id usado no webhook.
       // No Embedded Signup o ideal é capturar phone_number_id via callback JS;
@@ -97,6 +116,7 @@ export async function GET(req: NextRequest) {
                 name:
                   num.verified_name ?? num.display_phone_number ?? "WhatsApp",
                 access_token: longToken,
+                provider: "meta",
               },
               { onConflict: "channel,external_id" }
             );

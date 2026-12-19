@@ -1,10 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
 
 const LANGUAGE_NAMES: Record<string, string> = {
   es: "español",
   pt: "português do Brasil",
   en: "English",
 };
+
+type Product = {
+  name: string;
+  color: string | null;
+  size: string | null;
+  model: string | null;
+  price: number | null;
+  description: string | null;
+  expiration_date: string | null;
+};
+
+async function getProducts(supabase: ReturnType<typeof import("@/lib/supabase/server").createClient>, userId: string): Promise<Product[]> {
+  const { data } = await supabase
+    .from("products")
+    .select("*")
+    .eq("user_id", userId)
+    .limit(50);
+
+  return data || [];
+}
 
 function buildSystemPrompt(locale: string, businessProfile?: {
   name: string;
@@ -13,7 +34,7 @@ function buildSystemPrompt(locale: string, businessProfile?: {
   business_hours?: string;
   contact_phone?: string;
   address?: string;
-}) {
+}, products?: Product[]) {
   const lang = LANGUAGE_NAMES[locale] ?? LANGUAGE_NAMES.pt;
   const isPt = locale === "pt";
 
@@ -36,6 +57,22 @@ function buildSystemPrompt(locale: string, businessProfile?: {
     if (businessProfile.address) context += `- Dirección: ${businessProfile.address}\n`;
   }
 
+  if (products && products.length > 0) {
+    context += `\n\nCATÁLOGO DE PRODUCTOS:\n`;
+    products.forEach((p, i) => {
+      const details = [
+        p.name,
+        p.color && `color: ${p.color}`,
+        p.size && `talla: ${p.size}`,
+        p.model && `modelo: ${p.model}`,
+        p.price && `precio: $${p.price}`,
+        p.description && `descripción: ${p.description}`,
+        p.expiration_date && `vence: ${new Date(p.expiration_date).toLocaleDateString()}`,
+      ].filter(Boolean).join(", ");
+      context += `${i + 1}. ${details}\n`;
+    });
+  }
+
   return `Eres un asistente de ventas de "FalaTudo", ${sellerDesc}.${context}
 Tu función es sugerir respuestas cortas, amigables y profesionales para que el emprendedor responda a clientes por WhatsApp o Instagram.
 
@@ -45,6 +82,7 @@ Reglas:
 - Máximo 3 frases cortas, listo para copiar y pegar
 - No uses markdown, hashtags ni emojis en exceso (máximo 1 emoji)
 - Si el mensaje del cliente es una duda, responde ayudando. Si es cierre de compra, incentiva el pedido.
+- Cuando menciones productos, usa la información del catálogo (nombre, precio, disponibilidad).
 - Devuelve SOLO el texto de la sugerencia, sin comillas ni explicaciones.`;
 }
 
@@ -58,6 +96,13 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    const products = user ? await getProducts(supabase, user.id) : [];
 
     const channelLabel =
       channel === "instagram"
@@ -81,7 +126,7 @@ export async function POST(req: NextRequest) {
         temperature: 0.7,
         max_tokens: 150,
         messages: [
-          { role: "system", content: buildSystemPrompt(locale ?? "pt", businessProfile) },
+          { role: "system", content: buildSystemPrompt(locale ?? "pt", businessProfile, products) },
           {
             role: "user",
             content: `Channel: ${channelLabel}.\nCustomer message: "${text}"\nSuggested reply:`,

@@ -35,7 +35,7 @@ const es = {
   conectar: {
     title: "Conectar canales",
     subtitle:
-      "Vincula tu WhatsApp Business e Instagram para recibir mensajes aquí.",
+      "Vincula WhatsApp, Instagram, Messenger y Mercado Libre para recibir mensajes aquí.",
     backToChat: "Volver al chat",
     whatsappTitle: "WhatsApp Business",
     whatsappDesc:
@@ -45,11 +45,19 @@ const es = {
     instagramDesc:
       "Atiende los DM de tu cuenta profesional sin salir de FalaTudo.",
     instagramButton: "Conectar Instagram",
+    messengerTitle: "Facebook Messenger",
+    messengerDesc:
+      "Gestiona mensajes de tu página de Facebook Messenger con IA.",
+    messengerButton: "Conectar Messenger",
+    mercadoLibreTitle: "Mercado Libre",
+    mercadoLibreDesc:
+      "Atiende a compradores de Mercado Libre desde un solo lugar.",
+    mercadoLibreButton: "Conectar Mercado Libre",
     howTitle: "Cómo funciona",
     steps: [
-      "Crea una app en developers.facebook.com y configura el producto WhatsApp / Instagram.",
-      "Registra la URL de retorno (callback) del webhook apuntando a tu Vercel.",
-      "Haz clic en conectar arriba y autoriza el acceso con tu cuenta Meta.",
+      "Crea una app en developers.facebook.com para Meta (WhatsApp/Instagram/Messenger) y Mercado Libre.",
+      "Registra las URLs de webhook apuntando a tu servidor.",
+      "Haz clic en conectar arriba y autoriza el acceso con tus cuentas.",
       "Los mensajes llegan automáticamente y la IA sugiere respuestas en tu idioma.",
     ],
     missingAppId: "Configura NEXT_PUBLIC_META_APP_ID en .env.local",
@@ -84,7 +92,7 @@ const pt = {
   conectar: {
     title: "Conectar canais",
     subtitle:
-      "Vincule seu WhatsApp Business e Instagram para receber mensagens aqui.",
+      "Vincule WhatsApp, Instagram, Messenger e Mercado Libre para receber mensagens aqui.",
     backToChat: "Voltar ao chat",
     whatsappTitle: "WhatsApp Business",
     whatsappDesc:
@@ -94,11 +102,19 @@ const pt = {
     instagramDesc:
       "Atenda DMs da sua conta profissional sem sair do FalaTudo.",
     instagramButton: "Conectar Instagram",
+    messengerTitle: "Facebook Messenger",
+    messengerDesc:
+      "Gerencie mensagens da sua página do Facebook Messenger com IA.",
+    messengerButton: "Conectar Messenger",
+    mercadoLibreTitle: "Mercado Libre",
+    mercadoLibreDesc:
+      "Atenda compradores do Mercado Libre em um só lugar.",
+    mercadoLibreButton: "Conectar Mercado Libre",
     howTitle: "Como funciona",
     steps: [
-      "Crie um app em developers.facebook.com e configure o produto WhatsApp / Instagram.",
-      "Cadastre a URL de retorno (callback) do webhook apontando para sua Vercel.",
-      "Clique em conectar acima e autorize o acesso com sua conta Meta.",
+      "Crie um app em developers.facebook.com para Meta (WhatsApp/Instagram/Messenger) e Mercado Libre.",
+      "Cadastre as URLs de webhook apontando para seu servidor.",
+      "Clique em conectar acima e autorize o acesso com suas contas.",
       "As mensagens chegam automaticamente e a IA sugere respostas no seu idioma.",
     ],
     missingAppId: "Configure NEXT_PUBLIC_META_APP_ID no .env.local",
@@ -133,7 +149,7 @@ const en = {
   conectar: {
     title: "Connect channels",
     subtitle:
-      "Link your WhatsApp Business and Instagram to receive messages here.",
+      "Link WhatsApp, Instagram, Messenger, and Mercado Libre to receive messages here.",
     backToChat: "Back to chat",
     whatsappTitle: "WhatsApp Business",
     whatsappDesc:
@@ -143,11 +159,19 @@ const en = {
     instagramDesc:
       "Handle DMs from your professional account without leaving FalaTudo.",
     instagramButton: "Connect Instagram",
+    messengerTitle: "Facebook Messenger",
+    messengerDesc:
+      "Manage messages from your Facebook Messenger page with AI.",
+    messengerButton: "Connect Messenger",
+    mercadoLibreTitle: "Mercado Libre",
+    mercadoLibreDesc:
+      "Handle Mercado Libre buyers in one place.",
+    mercadoLibreButton: "Connect Mercado Libre",
     howTitle: "How it works",
     steps: [
-      "Create an app at developers.facebook.com and set up the WhatsApp / Instagram product.",
-      "Register the webhook callback URL pointing to your Vercel deployment.",
-      "Click connect above and authorize access with your Meta account.",
+      "Create an app at developers.facebook.com for Meta (WhatsApp/Instagram/Messenger) and Mercado Libre.",
+      "Register webhook URLs pointing to your server.",
+      "Click connect above and authorize access with your accounts.",
       "Messages arrive automatically and AI suggests replies in your language.",
     ],
     missingAppId: "Set NEXT_PUBLIC_META_APP_ID in .env.local",
