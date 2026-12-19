@@ -1,14 +1,18 @@
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 export async function sendNewMessageNotification(
   email: string,
   customerName: string,
   channel: string,
   messagePreview: string
 ) {
+  if (!process.env.RESEND_API_KEY) {
+    console.warn("RESEND_API_KEY not configured, skipping email");
+    return;
+  }
+
   try {
+    const resend = new Resend(process.env.RESEND_API_KEY);
     await resend.emails.send({
       from: "FalaTudo <notifications@falatudo.com>",
       to: email,
@@ -21,7 +25,7 @@ export async function sendNewMessageNotification(
             <p style="margin: 0; color: #111b21;">${messagePreview}</p>
           </div>
           <p>
-            <a href="${process.env.NEXT_PUBLIC_APP_URL}/dashboard" 
+            <a href="${process.env.NEXT_PUBLIC_APP_URL}/dashboard"
                style="background: #25d366; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;">
               Ver mensaje
             </a>
@@ -43,7 +47,13 @@ export async function sendDailySummary(
   totalMessages: number,
   channelBreakdown: Record<string, number>
 ) {
+  if (!process.env.RESEND_API_KEY) {
+    console.warn("RESEND_API_KEY not configured, skipping email");
+    return;
+  }
+
   try {
+    const resend = new Resend(process.env.RESEND_API_KEY);
     const channels = Object.entries(channelBreakdown)
       .map(([channel, count]) => `<li>${channel}: ${count} mensajes</li>`)
       .join("");
@@ -63,7 +73,7 @@ export async function sendDailySummary(
             <ul style="margin: 10px 0;">${channels}</ul>
           </div>
           <p>
-            <a href="${process.env.NEXT_PUBLIC_APP_URL}/analytics" 
+            <a href="${process.env.NEXT_PUBLIC_APP_URL}/analytics"
                style="background: #25d366; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;">
               Ver analytics
             </a>
