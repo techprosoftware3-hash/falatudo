@@ -180,7 +180,9 @@ export async function POST(req: NextRequest) {
         // Send via Twilio API
         try {
           console.log("[WhatsApp Twilio webhook] Sending via Twilio API...");
-          await fetch(
+          console.log("[WhatsApp Twilio webhook] From:", to, "To:", from);
+
+          const twilioResponse = await fetch(
             `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`,
             {
               method: "POST",
@@ -195,7 +197,16 @@ export async function POST(req: NextRequest) {
               }),
             }
           );
-          console.log("[WhatsApp Twilio webhook] Auto-reply sent successfully");
+
+          const responseData = await twilioResponse.text();
+          console.log("[WhatsApp Twilio webhook] Twilio response status:", twilioResponse.status);
+          console.log("[WhatsApp Twilio webhook] Twilio response body:", responseData);
+
+          if (!twilioResponse.ok) {
+            console.error("[WhatsApp Twilio webhook] Twilio API error:", responseData);
+          } else {
+            console.log("[WhatsApp Twilio webhook] Auto-reply sent successfully");
+          }
         } catch (error) {
           console.error("[WhatsApp Twilio webhook] Error sending reply:", error);
         }
