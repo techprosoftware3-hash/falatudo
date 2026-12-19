@@ -30,13 +30,14 @@ export async function POST(req: NextRequest) {
   const fromNumber = from.replace("whatsapp:", "");
   const toNumber = to.replace("whatsapp:", "");
 
-  // Find the user account that owns this Twilio number
+  // Find the user account - match by from number (user's phone number)
+  // When user connects via Twilio, we save their phone number as external_id
   const { data: account } = await supabase
     .from("channel_accounts")
     .select("user_id, external_id, metadata, access_token")
     .eq("channel", "whatsapp")
     .eq("provider", "twilio")
-    .eq("external_id", toNumber)
+    .eq("external_id", fromNumber)
     .maybeSingle();
 
   if (!account) {

@@ -74,7 +74,7 @@ export async function POST(req: Request) {
     name: `WhatsApp (${phoneNumber})`,
     access_token: authToken,
     provider: "twilio",
-    metadata: { account_sid: accountSid },
+    metadata: { account_sid: accountSid, twilio_phone_number: verifyData.sid },
   });
 
   if (error) {
