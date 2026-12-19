@@ -1,3 +1,5 @@
+"use client";
+
 import { LanguageSwitcher } from "@/components/language-switcher";
 
 export default function TermsPage() {

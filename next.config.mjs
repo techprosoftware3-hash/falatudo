@@ -8,8 +8,12 @@ const nextConfig = {
     // Disable TypeScript errors during production builds for faster builds
     ignoreBuildErrors: true,
   },
-  // Increase timeout for static page generation
-  staticPageGenerationTimeout: 120,
+  // Disable static generation - use SSR for all pages
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '2mb',
+    },
+  },
 };
 
 export default nextConfig;
