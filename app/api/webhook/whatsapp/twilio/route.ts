@@ -22,12 +22,28 @@ export async function POST(req: NextRequest) {
   }
 
   // Find the user account by phone number
-  const { data: account } = await supabase
+  // For Twilio sandbox, the number is always +14155238886, so we need a fallback
+  let { data: account } = await supabase
     .from("channel_accounts")
     .select("user_id, access_token, metadata")
     .eq("channel", "whatsapp")
     .eq("external_id", to)
     .maybeSingle();
+
+  // If not found, try to find by Twilio sandbox number or the most recent Twilio account
+  if (!account) {
+    console.log("[WhatsApp Twilio webhook] No account found for:", to, "trying fallback...");
+    // Try to find any WhatsApp Twilio account (for sandbox usage)
+    const { data: accounts } = await supabase
+      .from("channel_accounts")
+      .select("user_id, access_token, metadata")
+      .eq("channel", "whatsapp")
+      .eq("provider", "twilio")
+      .order("created_at", { ascending: false })
+      .limit(1);
+
+    account = accounts?.[0] || null;
+  }
 
   if (!account) {
     console.log("[WhatsApp Twilio webhook] No account found for:", to);
