@@ -8,12 +8,6 @@ const nextConfig = {
     // Disable TypeScript errors during production builds for faster builds
     ignoreBuildErrors: true,
   },
-  // Disable static generation - use SSR for all pages
-  experimental: {
-    serverActions: {
-      bodySizeLimit: '2mb',
-    },
-  },
 };
 
 export default nextConfig;
