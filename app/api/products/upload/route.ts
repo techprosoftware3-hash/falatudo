@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
       price?: number;
       description?: string;
       expiration_date?: string;
+      image_url?: string;
     }> = [];
 
     for (const row of data as Record<string, unknown>[]) {
@@ -61,6 +62,7 @@ export async function POST(req: NextRequest) {
         price: getValue(["precio", "Price", "PRICE"]) ? Number(getValue(["precio", "Price", "PRICE"])) : null,
         description: getValue(["descripcion", "Description", "DESCRIPTION"]),
         expiration_date: getValue(["fecha de vencimiento", "fecha_vencimiento", "expiration_date"]),
+        image_url: getValue(["foto", "imagen", "image", "image_url", "link_foto", "foto_url"]),
       });
     }
 
@@ -85,6 +87,7 @@ export async function POST(req: NextRequest) {
         price: p.price,
         description: p.description,
         expiration_date: p.expiration_date ? new Date(p.expiration_date).toISOString() : null,
+        image_url: p.image_url,
       }))
     );
 

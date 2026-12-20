@@ -75,6 +75,7 @@ create table if not exists public.products (
   price numeric, -- precio
   description text,
   expiration_date date, -- fecha de vencimiento
+  image_url text, -- enlace de la foto del producto
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

@@ -20,6 +20,7 @@ type Product = {
   price: number | null;
   description: string | null;
   expiration_date: string | null;
+  image_url: string | null;
 };
 
 export async function getChatbotSettings(userId: string): Promise<ChatbotSettings | null> {

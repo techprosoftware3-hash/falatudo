@@ -14,6 +14,7 @@ type Product = {
   price: number | null;
   description: string | null;
   expiration_date: string | null;
+  image_url: string | null;
   created_at: string;
 };
 
@@ -146,6 +147,7 @@ export default function NegocioClient() {
         precio: 100,
         descripcion: "Descripción del producto",
         "fecha de vencimiento": "2025-12-31",
+        foto: "https://ejemplo.com/foto1.jpg",
       },
       {
         nombre: "Producto ejemplo 2",
@@ -155,6 +157,7 @@ export default function NegocioClient() {
         precio: 150,
         descripcion: "Otra descripción",
         "fecha de vencimiento": "2026-06-30",
+        foto: "https://ejemplo.com/foto2.jpg",
       },
     ];
 
@@ -359,7 +362,7 @@ export default function NegocioClient() {
           </div>
 
           <p className="mb-4 text-sm text-gray-500">
-            El Excel debe tener las columnas: nombre, color, tamaño, modelo, precio, descripcion, fecha de vencimiento
+            El Excel debe tener las columnas: nombre, color, tamaño, modelo, precio, descripcion, fecha de vencimiento, foto (opcional)
           </p>
 
           {products.length === 0 ? (
@@ -377,6 +380,7 @@ export default function NegocioClient() {
                     <th className="pb-3 font-medium text-gray-700">Modelo</th>
                     <th className="pb-3 font-medium text-gray-700">Precio</th>
                     <th className="pb-3 font-medium text-gray-700">Vencimiento</th>
+                    <th className="pb-3 font-medium text-gray-700">Foto</th>
                     <th className="pb-3 font-medium text-gray-700"></th>
                   </tr>
                 </thead>
@@ -392,6 +396,20 @@ export default function NegocioClient() {
                         {product.expiration_date
                           ? new Date(product.expiration_date).toLocaleDateString()
                           : "-"}
+                      </td>
+                      <td className="py-3">
+                        {product.image_url ? (
+                          <a
+                            href={product.image_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-500 hover:text-blue-700 underline"
+                          >
+                            Ver foto
+                          </a>
+                        ) : (
+                          "-"
+                        )}
                       </td>
                       <td className="py-3 text-right">
                         <button
