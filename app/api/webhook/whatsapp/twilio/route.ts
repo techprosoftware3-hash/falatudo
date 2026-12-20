@@ -130,11 +130,38 @@ export async function POST(req: NextRequest) {
 
   try {
     console.log("[WhatsApp Twilio webhook] Inserting message...");
+    
+    // If image URL exists, download it and convert to base64 for permanent storage
+    let finalImageUrl = mediaUrl;
+    if (mediaUrl) {
+      try {
+        console.log("[WhatsApp Twilio webhook] Downloading image from Twilio...");
+        const imageRes = await fetch(mediaUrl);
+        if (imageRes.ok) {
+          const imageBuffer = await imageRes.arrayBuffer();
+          const uint8Array = new Uint8Array(imageBuffer);
+          let binary = '';
+          for (let i = 0; i < uint8Array.length; i++) {
+            binary += String.fromCharCode(uint8Array[i]);
+          }
+          const base64 = btoa(binary);
+          // Detect content type
+          const contentType = imageRes.headers.get('content-type') || 'image/jpeg';
+          finalImageUrl = `data:${contentType};base64,${base64}`;
+          console.log("[WhatsApp Twilio webhook] Image converted to base64");
+        } else {
+          console.warn("[WhatsApp Twilio webhook] Failed to download image, using original URL");
+        }
+      } catch (error) {
+        console.error("[WhatsApp Twilio webhook] Error downloading image:", error);
+      }
+    }
+
     await supabase.from("messages").insert({
       conversation_id: conv.id,
       sender: "client",
       text: messageContent,
-      image_url: mediaUrl || null,
+      image_url: finalImageUrl || null,
     });
   } catch (error) {
     console.error("[WhatsApp Twilio webhook] Exception in insert message:", error);
