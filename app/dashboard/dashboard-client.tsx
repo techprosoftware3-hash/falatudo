@@ -448,6 +448,16 @@ export default function DashboardClient() {
                           className="mb-2 max-h-48 w-auto rounded"
                         />
                       )}
+                      {m.file_url && (
+                        <a
+                          href={m.file_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mb-2 flex items-center gap-2 text-blue-500 hover:text-blue-700 underline"
+                        >
+                          📄 Ver archivo
+                        </a>
+                      )}
                       {m.text && (
                         <p className="whitespace-pre-wrap text-[14.5px] leading-snug">
                           {m.text}

@@ -16,12 +16,20 @@ export async function POST(req: NextRequest) {
   const from = params.get("From"); // Formato: whatsapp:+5491112345678
   const to = params.get("To"); // Tu número de Twilio
   const bodyText = params.get("Body");
-  const messageType = params.get("MessageType"); // text, image, etc.
-  const mediaUrl = params.get("MediaUrl0"); // URL de la imagen si existe
+  const messageType = params.get("MessageType"); // text, image, document, etc.
+  const mediaUrl = params.get("MediaUrl0"); // URL del archivo si existe
+  const mediaContentType = params.get("MediaContentType0"); // tipo de contenido (image/jpeg, application/pdf, etc.)
   const fromNumber = from?.replace("whatsapp:", "") || from || "";
 
-  // Si es una imagen sin texto, usamos un texto predeterminado
-  const messageContent = bodyText || (messageType === "image" ? "[Imagen]" : "");
+  // Si es una imagen o documento sin texto, usamos un texto predeterminado
+  let messageContent = bodyText;
+  if (!messageContent) {
+    if (messageType === "image") {
+      messageContent = "[Imagen]";
+    } else if (messageType === "document" || mediaContentType?.includes("pdf")) {
+      messageContent = "[PDF]";
+    }
+  }
 
   if (!messageContent && !mediaUrl) {
     return NextResponse.json({ error: "No message body or media" }, { status: 400 });
@@ -131,33 +139,44 @@ export async function POST(req: NextRequest) {
   try {
     console.log("[WhatsApp Twilio webhook] Inserting message...");
     
-    // If image URL exists, download it and convert to base64 for permanent storage
+    // If image or PDF URL exists, process it
     let finalImageUrl: string | null = null;
+    let fileUrl: string | null = null;
+
     if (mediaUrl && accountSid && authToken) {
       try {
-        console.log("[WhatsApp Twilio webhook] Downloading image from Twilio with auth...");
-        const imageRes = await fetch(mediaUrl, {
-          headers: {
-            Authorization: `Basic ${btoa(`${accountSid}:${authToken}`)}`,
-          },
-        });
-        if (imageRes.ok) {
-          const imageBuffer = await imageRes.arrayBuffer();
-          const uint8Array = new Uint8Array(imageBuffer);
-          let binary = '';
-          for (let i = 0; i < uint8Array.length; i++) {
-            binary += String.fromCharCode(uint8Array[i]);
-          }
-          const base64 = btoa(binary);
-          // Detect content type
-          const contentType = imageRes.headers.get('content-type') || 'image/jpeg';
-          finalImageUrl = `data:${contentType};base64,${base64}`;
-          console.log("[WhatsApp Twilio webhook] Image converted to base64");
+        const isPdf = mediaContentType?.includes("pdf") || messageType === "document";
+        
+        if (isPdf) {
+          // For PDFs, store the URL directly (cannot convert to base64 for vision)
+          console.log("[WhatsApp Twilio webhook] PDF received, storing URL");
+          fileUrl = mediaUrl;
         } else {
-          console.warn("[WhatsApp Twilio webhook] Failed to download image, skipping image");
+          // For images, download and convert to base64
+          console.log("[WhatsApp Twilio webhook] Downloading image from Twilio with auth...");
+          const imageRes = await fetch(mediaUrl, {
+            headers: {
+              Authorization: `Basic ${btoa(`${accountSid}:${authToken}`)}`,
+            },
+          });
+          if (imageRes.ok) {
+            const imageBuffer = await imageRes.arrayBuffer();
+            const uint8Array = new Uint8Array(imageBuffer);
+            let binary = '';
+            for (let i = 0; i < uint8Array.length; i++) {
+              binary += String.fromCharCode(uint8Array[i]);
+            }
+            const base64 = btoa(binary);
+            // Detect content type
+            const contentType = imageRes.headers.get('content-type') || 'image/jpeg';
+            finalImageUrl = `data:${contentType};base64,${base64}`;
+            console.log("[WhatsApp Twilio webhook] Image converted to base64");
+          } else {
+            console.warn("[WhatsApp Twilio webhook] Failed to download image, skipping image");
+          }
         }
       } catch (error) {
-        console.error("[WhatsApp Twilio webhook] Error downloading image:", error);
+        console.error("[WhatsApp Twilio webhook] Error downloading media:", error);
       }
     }
 
@@ -166,6 +185,7 @@ export async function POST(req: NextRequest) {
       sender: "client",
       text: messageContent,
       image_url: finalImageUrl,
+      file_url: fileUrl,
     });
   } catch (error) {
     console.error("[WhatsApp Twilio webhook] Exception in insert message:", error);

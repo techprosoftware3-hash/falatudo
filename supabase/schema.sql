@@ -48,6 +48,7 @@ create table if not exists public.messages (
   sender text not null check (sender in ('client', 'entrepreneur')),
   text text,
   image_url text,
+  file_url text,
   created_at timestamptz not null default now()
 );
 

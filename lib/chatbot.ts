@@ -204,6 +204,15 @@ Como no puedo acceder directamente a la imagen, indícale al cliente que:
 - Gracias por enviar el comprobante
 - Estamos verificando el pago
 - Te contactaremos pronto con la confirmación`;
+  } else if (message === "[PDF]") {
+    // Client sent a PDF file
+    systemContent += `\n\nANÁLISIS DE COMPROBANTES DE PAGO:
+El cliente envió un archivo PDF (comprobante de pago).
+No puedo analizar PDFs directamente con visión.
+Indícale al cliente que:
+- Gracias por enviar el comprobante
+- Para que pueda verificar el pago rápidamente, por favor envía una foto/captura de pantalla del comprobante
+- Estamos verificando y te confirmaremos pronto`;
   }
 
   const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
