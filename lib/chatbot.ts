@@ -173,7 +173,8 @@ Reglas:
   let userContent: string | Array<{ type: string; text?: string; image_url?: { url: string } }> = `Customer message: "${message}"\nResponse:`;
 
   // If image is provided, use vision capabilities to analyze it
-  if (imageUrl) {
+  // Only use vision if image is a valid URL (not base64 data URL which is already stored)
+  if (imageUrl && !imageUrl.startsWith('data:')) {
     systemContent += `\n\nANÁLISIS DE COMPROBANTES DE PAGO:
 Si el cliente envía una imagen de un comprobante de pago:
 - Verifica si es un comprobante de pago válido
@@ -195,6 +196,14 @@ Si el cliente envía una imagen de un comprobante de pago:
         },
       },
     ];
+  } else if (imageUrl && imageUrl.startsWith('data:')) {
+    // Image is base64, don't use vision (too large for API)
+    systemContent += `\n\nANÁLISIS DE COMPROBANTES DE PAGO:
+El cliente envió una imagen (comprobante de pago) que ya está almacenada.
+Como no puedo acceder directamente a la imagen, indícale al cliente que:
+- Gracias por enviar el comprobante
+- Estamos verificando el pago
+- Te contactaremos pronto con la confirmación`;
   }
 
   const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {

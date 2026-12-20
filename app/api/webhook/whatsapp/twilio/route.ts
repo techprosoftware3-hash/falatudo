@@ -132,11 +132,15 @@ export async function POST(req: NextRequest) {
     console.log("[WhatsApp Twilio webhook] Inserting message...");
     
     // If image URL exists, download it and convert to base64 for permanent storage
-    let finalImageUrl = mediaUrl;
-    if (mediaUrl) {
+    let finalImageUrl: string | null = null;
+    if (mediaUrl && accountSid && authToken) {
       try {
-        console.log("[WhatsApp Twilio webhook] Downloading image from Twilio...");
-        const imageRes = await fetch(mediaUrl);
+        console.log("[WhatsApp Twilio webhook] Downloading image from Twilio with auth...");
+        const imageRes = await fetch(mediaUrl, {
+          headers: {
+            Authorization: `Basic ${btoa(`${accountSid}:${authToken}`)}`,
+          },
+        });
         if (imageRes.ok) {
           const imageBuffer = await imageRes.arrayBuffer();
           const uint8Array = new Uint8Array(imageBuffer);
@@ -150,7 +154,7 @@ export async function POST(req: NextRequest) {
           finalImageUrl = `data:${contentType};base64,${base64}`;
           console.log("[WhatsApp Twilio webhook] Image converted to base64");
         } else {
-          console.warn("[WhatsApp Twilio webhook] Failed to download image, using original URL");
+          console.warn("[WhatsApp Twilio webhook] Failed to download image, skipping image");
         }
       } catch (error) {
         console.error("[WhatsApp Twilio webhook] Error downloading image:", error);
@@ -161,7 +165,7 @@ export async function POST(req: NextRequest) {
       conversation_id: conv.id,
       sender: "client",
       text: messageContent,
-      image_url: finalImageUrl || null,
+      image_url: finalImageUrl,
     });
   } catch (error) {
     console.error("[WhatsApp Twilio webhook] Exception in insert message:", error);
