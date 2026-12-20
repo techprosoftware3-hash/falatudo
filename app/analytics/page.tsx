@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { PendingPaymentsBadge } from "@/components/pending-payments-badge";
 
 type AnalyticsData = {
   totalConversations: number;
@@ -17,6 +18,7 @@ type AnalyticsData = {
 };
 
 export default function AnalyticsPage() {
+  const router = useRouter();
   const supabase = createClient();
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<AnalyticsData | null>(null);
@@ -57,6 +59,7 @@ export default function AnalyticsPage() {
             </p>
           </div>
           <div className="flex gap-2">
+            <PendingPaymentsBadge />
             <button
               onClick={() => router.push("/dashboard")}
               className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"

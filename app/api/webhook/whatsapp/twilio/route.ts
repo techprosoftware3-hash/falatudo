@@ -217,6 +217,37 @@ export async function POST(req: NextRequest) {
     const shouldReply = await shouldAutoReply(account.user_id, conv.auto_reply_enabled);
     console.log("[WhatsApp Twilio webhook] shouldAutoReply result:", shouldReply);
 
+    // Check if this might be a payment proof (image + keywords)
+    const paymentKeywords = ["comprobante", "pago", "transferencia", "recibo", "transferí", "pagué", "payment", "proof"];
+    const isPaymentProof = 
+      (mediaUrl || finalImageUrl) && 
+      paymentKeywords.some(keyword => messageContent.toLowerCase().includes(keyword));
+
+    if (isPaymentProof) {
+      console.log("[WhatsApp Twilio webhook] Detected potential payment proof, creating record...");
+      try {
+        // Try to extract amount from message using regex
+        const amountMatch = messageContent.match(/[\$£€]?\s*(\d+[.,]\d+|\d+)/g);
+        const amount = amountMatch ? parseFloat(amountMatch[0].replace(/[\$£€\s,]/g, '')) : 0;
+
+        await supabase.from("payment_proofs").insert({
+          user_id: account.user_id,
+          customer_identifier: fromNumber,
+          customer_name: contactName,
+          proof_image_url: finalImageUrl || mediaUrl || null,
+          purchase_details: {
+            message: messageContent,
+            original_media_url: mediaUrl,
+          },
+          amount: amount,
+          status: "pending",
+        });
+        console.log("[WhatsApp Twilio webhook] Payment proof record created");
+      } catch (error) {
+        console.error("[WhatsApp Twilio webhook] Error creating payment proof:", error);
+      }
+    }
+
     if (shouldReply) {
       console.log("[WhatsApp Twilio webhook] Generating chatbot response...");
       const suggestion = await generateChatbotResponse(
@@ -236,6 +267,9 @@ export async function POST(req: NextRequest) {
         });
 
         // Send via Twilio API
+        // DISABLED: Twilio sandbox does not allow sending messages without ContentSid
+        // Uncomment this section when using a real WhatsApp number from Twilio
+        /*
         try {
           console.log("[WhatsApp Twilio webhook] Sending via Twilio API...");
           console.log("[WhatsApp Twilio webhook] From:", to, "To:", from);
@@ -268,6 +302,8 @@ export async function POST(req: NextRequest) {
         } catch (error) {
           console.error("[WhatsApp Twilio webhook] Error sending reply:", error);
         }
+        */
+        console.log("[WhatsApp Twilio webhook] Auto-reply saved to database (sending disabled for sandbox)");
       } else {
         console.log("[WhatsApp Twilio webhook] Skipping reply - no suggestion or missing credentials");
       }

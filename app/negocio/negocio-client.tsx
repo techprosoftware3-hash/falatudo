@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { PendingPaymentsBadge } from "@/components/pending-payments-badge";
 import * as XLSX from "xlsx";
 
 type Product = {
@@ -238,12 +239,15 @@ export default function NegocioClient() {
               Configura los datos para que la IA responda con contexto.
             </p>
           </div>
-          <button
-            onClick={() => (window.location.href = "/dashboard")}
-            className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-          >
-            Volver al chat
-          </button>
+          <div className="flex gap-2">
+            <PendingPaymentsBadge />
+            <button
+              onClick={() => (window.location.href = "/dashboard")}
+              className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              Volver al chat
+            </button>
+          </div>
         </div>
 
         <form onSubmit={handleSave} className="space-y-6 rounded-2xl bg-white p-8 shadow-sm">
