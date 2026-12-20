@@ -220,7 +220,7 @@ export async function POST(req: NextRequest) {
     // Check if this might be a payment proof (image + keywords)
     const paymentKeywords = ["comprobante", "pago", "transferencia", "recibo", "transferí", "pagué", "payment", "proof"];
     const isPaymentProof = 
-      (mediaUrl || finalImageUrl) && 
+      mediaUrl && 
       paymentKeywords.some(keyword => messageContent.toLowerCase().includes(keyword));
 
     if (isPaymentProof) {
@@ -234,7 +234,7 @@ export async function POST(req: NextRequest) {
           user_id: account.user_id,
           customer_identifier: fromNumber,
           customer_name: contactName,
-          proof_image_url: finalImageUrl || mediaUrl || null,
+          proof_image_url: mediaUrl || null,
           purchase_details: {
             message: messageContent,
             original_media_url: mediaUrl,
