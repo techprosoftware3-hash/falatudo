@@ -440,9 +440,18 @@ export default function DashboardClient() {
                           : "bg-white text-[#111b21]"
                       }`}
                     >
-                      <p className="whitespace-pre-wrap text-[14.5px] leading-snug">
-                        {m.text}
-                      </p>
+                      {m.image_url && (
+                        <img
+                          src={m.image_url}
+                          alt="Imagen"
+                          className="mb-2 max-h-48 w-auto rounded"
+                        />
+                      )}
+                      {m.text && (
+                        <p className="whitespace-pre-wrap text-[14.5px] leading-snug">
+                          {m.text}
+                        </p>
+                      )}
                       <p className="mt-1 text-right text-[11px] text-[#667781]">
                         {new Date(m.created_at).toLocaleTimeString(bcp47, {
                           hour: "2-digit",

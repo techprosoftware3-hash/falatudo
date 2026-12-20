@@ -46,7 +46,8 @@ create table if not exists public.messages (
   id uuid primary key default gen_random_uuid(),
   conversation_id uuid not null references public.conversations (id) on delete cascade,
   sender text not null check (sender in ('client', 'entrepreneur')),
-  text text not null,
+  text text,
+  image_url text,
   created_at timestamptz not null default now()
 );
 

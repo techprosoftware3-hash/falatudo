@@ -16,10 +16,15 @@ export async function POST(req: NextRequest) {
   const from = params.get("From"); // Formato: whatsapp:+5491112345678
   const to = params.get("To"); // Tu número de Twilio
   const bodyText = params.get("Body");
+  const messageType = params.get("MessageType"); // text, image, etc.
+  const mediaUrl = params.get("MediaUrl0"); // URL de la imagen si existe
   const fromNumber = from?.replace("whatsapp:", "") || from || "";
 
-  if (!bodyText) {
-    return NextResponse.json({ error: "No message body" }, { status: 400 });
+  // Si es una imagen sin texto, usamos un texto predeterminado
+  const messageContent = bodyText || (messageType === "image" ? "[Imagen]" : "");
+
+  if (!messageContent && !mediaUrl) {
+    return NextResponse.json({ error: "No message body or media" }, { status: 400 });
   }
 
   // Find the user account by phone number
@@ -128,7 +133,8 @@ export async function POST(req: NextRequest) {
     await supabase.from("messages").insert({
       conversation_id: conv.id,
       sender: "client",
-      text: bodyText,
+      text: messageContent,
+      image_url: mediaUrl || null,
     });
   } catch (error) {
     console.error("[WhatsApp Twilio webhook] Exception in insert message:", error);
@@ -148,7 +154,7 @@ export async function POST(req: NextRequest) {
       userEmail: userData?.email,
       contactName,
       channel: "WhatsApp",
-      message: bodyText,
+      message: messageContent,
     });
   } catch (error) {
     console.error("[WhatsApp Twilio webhook] Exception in notification:", error);
@@ -164,7 +170,7 @@ export async function POST(req: NextRequest) {
       console.log("[WhatsApp Twilio webhook] Generating chatbot response...");
       const suggestion = await generateChatbotResponse(
         account.user_id,
-        bodyText,
+        messageContent,
         "whatsapp"
       );
       console.log("[WhatsApp Twilio webhook] Generated suggestion:", suggestion);
