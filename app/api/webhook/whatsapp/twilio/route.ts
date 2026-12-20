@@ -276,9 +276,6 @@ export async function POST(req: NextRequest) {
         });
 
         // Send via Twilio API
-        // DISABLED: Twilio sandbox does not allow sending messages without ContentSid
-        // Uncomment this section when using a real WhatsApp number from Twilio
-        /*
         try {
           console.log("[WhatsApp Twilio webhook] Sending via Twilio API...");
           console.log("[WhatsApp Twilio webhook] From:", to, "To:", from);
@@ -311,8 +308,6 @@ export async function POST(req: NextRequest) {
         } catch (error) {
           console.error("[WhatsApp Twilio webhook] Error sending reply:", error);
         }
-        */
-        console.log("[WhatsApp Twilio webhook] Auto-reply saved to database (sending disabled for sandbox)");
       } else {
         console.log("[WhatsApp Twilio webhook] Skipping reply - no suggestion or missing credentials");
       }
