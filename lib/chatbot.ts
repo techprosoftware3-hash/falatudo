@@ -173,8 +173,10 @@ Reglas:
   let userContent: string | Array<{ type: string; text?: string; image_url?: { url: string } }> = `Customer message: "${message}"\nResponse:`;
 
   // If image is provided, use vision capabilities to analyze it
-  // Only use vision if image is a valid URL (not base64 data URL which is already stored)
-  if (imageUrl && !imageUrl.startsWith('data:')) {
+  // Only use vision if image is a valid URL AND not a Twilio URL (which requires auth)
+  const isTwilioUrl = imageUrl && imageUrl.includes('api.twilio.com');
+  
+  if (imageUrl && !imageUrl.startsWith('data:') && !isTwilioUrl) {
     systemContent += `\n\nANÁLISIS DE COMPROBANTES DE PAGO:
 Si el cliente envía una imagen de un comprobante de pago:
 - Verifica si es un comprobante de pago válido
@@ -204,14 +206,14 @@ Como no puedo acceder directamente a la imagen, indícale al cliente que:
 - Gracias por enviar el comprobante
 - Estamos verificando el pago
 - Te contactaremos pronto con la confirmación`;
-  } else if (message === "[PDF]") {
-    // Client sent a PDF file
+  } else if (message === "[PDF]" || message === "[Imagen]" || isTwilioUrl) {
+    // Client sent a PDF file or Twilio URL (can't analyze)
     systemContent += `\n\nANÁLISIS DE COMPROBANTES DE PAGO:
-El cliente envió un archivo PDF (comprobante de pago).
-No puedo analizar PDFs directamente con visión.
+El cliente envió un archivo (${message === "[PDF]" ? "PDF" : "imagen"}).
+No puedo analizar archivos directamente desde Twilio.
 Indícale al cliente que:
 - Gracias por enviar el comprobante
-- Para que pueda verificar el pago rápidamente, por favor envía una foto/captura de pantalla del comprobante
+- Por favor envía una foto/captura de pantalla del comprobante para verificación más rápida
 - Estamos verificando y te confirmaremos pronto`;
   }
 
