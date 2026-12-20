@@ -243,6 +243,15 @@ export async function POST(req: NextRequest) {
           status: "pending",
         });
         console.log("[WhatsApp Twilio webhook] Payment proof record created");
+
+        // Send automatic response that order is in process
+        const orderProcessMessage = "¡Gracias por tu comprobante! Hemos recibido tu pago y tu orden está siendo procesada. Te notificaremos cuando sea aprobada.";
+        await supabase.from("messages").insert({
+          conversation_id: conv.id,
+          sender: "entrepreneur",
+          text: orderProcessMessage,
+        });
+        console.log("[WhatsApp Twilio webhook] Order process message sent");
       } catch (error) {
         console.error("[WhatsApp Twilio webhook] Error creating payment proof:", error);
       }

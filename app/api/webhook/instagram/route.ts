@@ -226,6 +226,59 @@ export async function POST(req: NextRequest) {
 
       // Auto-responder si está activado
       if (!isEcho && await shouldAutoReply(account.user_id, conv.auto_reply_enabled)) {
+        // Check if this might be a payment proof (keywords)
+        const paymentKeywords = ["comprobante", "pago", "transferencia", "recibo", "transferí", "pagué", "payment", "proof"];
+        const isPaymentProof = paymentKeywords.some(keyword => text.toLowerCase().includes(keyword));
+
+        if (isPaymentProof) {
+          console.log("[Instagram webhook] Detected potential payment proof, creating record...");
+          try {
+            // Try to extract amount from message using regex
+            const amountMatch = text.match(/[\$£€]?\s*(\d+[.,]\d+|\d+)/g);
+            const amount = amountMatch ? parseFloat(amountMatch[0].replace(/[\$£€\s,]/g, '')) : 0;
+
+            await supabase.from("payment_proofs").insert({
+              user_id: account.user_id,
+              customer_identifier: contactPhone,
+              customer_name: contactName,
+              proof_image_url: null,
+              purchase_details: {
+                message: text,
+              },
+              amount: amount,
+              status: "pending",
+            });
+            console.log("[Instagram webhook] Payment proof record created");
+
+            // Send automatic response that order is in process
+            const orderProcessMessage = "¡Gracias por tu comprobante! Hemos recibido tu pago y tu orden está siendo procesada. Te notificaremos cuando sea aprobada.";
+            await supabase.from("messages").insert({
+              conversation_id: conv.id,
+              sender: "entrepreneur",
+              text: orderProcessMessage,
+            });
+
+            await fetch(
+              `https://graph.facebook.com/v21.0/${event.recipient.id}/messages`,
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${account.access_token}`,
+                },
+                body: JSON.stringify({
+                  recipient: { id: event.sender.id },
+                  message: { text: orderProcessMessage },
+                }),
+              }
+            );
+            console.log("[Instagram webhook] Order process message sent");
+            continue; // Skip normal auto-reply
+          } catch (error) {
+            console.error("[Instagram webhook] Error creating payment proof:", error);
+          }
+        }
+
         const suggestion = await generateChatbotResponse(
           account.user_id,
           text,
