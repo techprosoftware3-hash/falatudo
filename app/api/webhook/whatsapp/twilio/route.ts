@@ -171,7 +171,8 @@ export async function POST(req: NextRequest) {
       const suggestion = await generateChatbotResponse(
         account.user_id,
         messageContent,
-        "whatsapp"
+        "whatsapp",
+        mediaUrl
       );
       console.log("[WhatsApp Twilio webhook] Generated suggestion:", suggestion);
 

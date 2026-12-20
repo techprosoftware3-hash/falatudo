@@ -56,7 +56,8 @@ export async function shouldAutoReply(
 export async function generateChatbotResponse(
   userId: string,
   message: string,
-  channel: string
+  channel: string,
+  imageUrl?: string | null
 ): Promise<string | null> {
   const supabase = createServiceClient();
   const settings = await getChatbotSettings(userId);
@@ -100,7 +101,8 @@ export async function generateChatbotResponse(
     channel,
     settings,
     businessProfile,
-    products || []
+    products || [],
+    imageUrl
   );
 }
 
@@ -109,7 +111,8 @@ async function generateAIResponse(
   channel: string,
   settings: ChatbotSettings,
   businessProfile: any,
-  products: Product[]
+  products: Product[],
+  imageUrl?: string | null
 ): Promise<string | null> {
   const languageMap: Record<string, string> = {
     pt: "português do Brasil",
@@ -152,22 +155,10 @@ async function generateAIResponse(
 
   const channelLabel = channel.replace("_", " ");
 
-  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-      "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
-      "X-Title": "FalaTudo",
-    },
-    body: JSON.stringify({
-      model: process.env.OPENROUTER_MODEL ?? "openai/gpt-4o-mini",
-      temperature: 0.7,
-      max_tokens: settings.max_response_length,
-      messages: [
-        {
-          role: "system",
-          content: `Eres un asistente de ventas de "FalaTudo", una plataforma de omnicanal para vendedores online.${context}
+  // Use vision model if image is provided
+  const model = imageUrl ? "openai/gpt-4o" : (process.env.OPENROUTER_MODEL ?? "openai/gpt-4o-mini");
+
+  let systemContent = `Eres un asistente de ventas de "FalaTudo", una plataforma de omnicanal para vendedores online.${context}
 Tu función es responder automáticamente a clientes en ${channelLabel}.
 
 Reglas:
@@ -177,11 +168,55 @@ Reglas:
 - No uses markdown ni emojis en exceso (máximo 1 emoji)
 - Si es una duda, responde ayudando. Si es cierre de compra, incentiva.
 - Cuando menciones productos, usa la información del catálogo (nombre, precio, disponibilidad).
-- Devuelve SOLO el texto de la respuesta, sin comillas ni explicaciones.`,
+- Devuelve SOLO el texto de la respuesta, sin comillas ni explicaciones.`;
+
+  let userContent: string | Array<{ type: string; text?: string; image_url?: { url: string } }> = `Customer message: "${message}"\nResponse:`;
+
+  // If image is provided, use vision capabilities to analyze it
+  if (imageUrl) {
+    systemContent += `\n\nANÁLISIS DE COMPROBANTES DE PAGO:
+Si el cliente envía una imagen de un comprobante de pago:
+- Verifica si es un comprobante de pago válido
+- Extrae: monto, fecha, hora, destinatario, medio de pago
+- Valida que la información sea coherente
+- Si el comprobante parece válido, confirma el pago
+- Si hay problemas (monto incorrecto, fecha antigua, destinatario equivocado), indícalo al cliente
+- Responde sobre el estado del pago basándote en tu análisis.`;
+
+    userContent = [
+      {
+        type: "text",
+        text: `Customer message: "${message}"\n\nEl cliente envió una imagen. Analiza si es un comprobante de pago válido y extrae la información relevante (monto, fecha, hora, destinatario, medio de pago). Responde apropiadamente:`,
+      },
+      {
+        type: "image_url",
+        image_url: {
+          url: imageUrl,
+        },
+      },
+    ];
+  }
+
+  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+      "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
+      "X-Title": "FalaTudo",
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.7,
+      max_tokens: settings.max_response_length,
+      messages: [
+        {
+          role: "system",
+          content: systemContent,
         },
         {
           role: "user",
-          content: `Customer message: "${message}"\nResponse:`,
+          content: userContent,
         },
       ],
     }),

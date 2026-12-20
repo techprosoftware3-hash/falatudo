@@ -176,7 +176,7 @@ export default function DashboardClient() {
 
     const { data: lastClientMsg } = await supabase
       .from("messages")
-      .select("text")
+      .select("text, image_url")
       .eq("conversation_id", selectedId)
       .eq("sender", "client")
       .order("created_at", { ascending: false })
@@ -188,6 +188,7 @@ export default function DashboardClient() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         text: lastClientMsg?.text ?? "",
+        imageUrl: lastClientMsg?.image_url ?? null,
         channel: selected?.channel,
         locale,
       }),

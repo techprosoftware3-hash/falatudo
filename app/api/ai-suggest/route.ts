@@ -15,6 +15,7 @@ type Product = {
   price: number | null;
   description: string | null;
   expiration_date: string | null;
+  image_url: string | null;
 };
 
 async function getProducts(supabase: ReturnType<typeof import("@/lib/supabase/server").createClient>, userId: string): Promise<Product[]> {
@@ -88,7 +89,7 @@ Reglas:
 
 export async function POST(req: NextRequest) {
   try {
-    const { text, channel, locale, businessProfile } = await req.json();
+    const { text, imageUrl, channel, locale, businessProfile } = await req.json();
 
     if (!text || typeof text !== "string") {
       return NextResponse.json(
@@ -113,6 +114,37 @@ export async function POST(req: NextRequest) {
             : "Instagram DM"
         : "WhatsApp";
 
+    // Use vision model if image is provided
+    const model = imageUrl ? "openai/gpt-4o" : (process.env.OPENROUTER_MODEL ?? "openai/gpt-4o-mini");
+
+    let systemPrompt = buildSystemPrompt(locale ?? "pt", businessProfile, products);
+
+    let userContent: string | Array<{ type: string; text?: string; image_url?: { url: string } }> =
+      `Channel: ${channelLabel}.\nCustomer message: "${text}"\nSuggested reply:`;
+
+    // If image is provided, use vision capabilities
+    if (imageUrl) {
+      systemPrompt += `\n\nANÁLISIS DE COMPROBANTES DE PAGO:
+Si el cliente envió una imagen de un comprobante de pago:
+- Verifica si es un comprobante de pago válido
+- Extrae: monto, fecha, hora, destinatario, medio de pago
+- Valida que la información sea coherente
+- Sugiere una respuesta apropiada basada en tu análisis (confirmar pago, pedir más información, etc.)`;
+
+      userContent = [
+        {
+          type: "text",
+          text: `Channel: ${channelLabel}.\nCustomer message: "${text}"\n\nEl cliente envió una imagen. Analiza si es un comprobante de pago válido y sugiere una respuesta apropiada:`,
+        },
+        {
+          type: "image_url",
+          image_url: {
+            url: imageUrl,
+          },
+        },
+      ];
+    }
+
     const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -122,14 +154,14 @@ export async function POST(req: NextRequest) {
         "X-Title": "FalaTudo",
       },
       body: JSON.stringify({
-        model: process.env.OPENROUTER_MODEL ?? "openai/gpt-4o-mini",
+        model,
         temperature: 0.7,
         max_tokens: 150,
         messages: [
-          { role: "system", content: buildSystemPrompt(locale ?? "pt", businessProfile, products) },
+          { role: "system", content: systemPrompt },
           {
             role: "user",
-            content: `Channel: ${channelLabel}.\nCustomer message: "${text}"\nSuggested reply:`,
+            content: userContent,
           },
         ],
       }),
