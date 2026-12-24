@@ -12,10 +12,7 @@ export default function ConectarClient() {
   const { t } = useI18n();
   const [loading, setLoading] = useState<string | null>(null);
   const [showTelegramModal, setShowTelegramModal] = useState(false);
-  const [showWhatsAppProviderModal, setShowWhatsAppProviderModal] = useState(false);
-  const [showTwilioModal, setShowTwilioModal] = useState(false);
   const [telegramForm, setTelegramForm] = useState({ botToken: "", botUsername: "" });
-  const [twilioForm, setTwilioForm] = useState({ accountSid: "", authToken: "", phoneNumber: "" });
 
   const appId = process.env.NEXT_PUBLIC_META_APP_ID;
   const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/oauth/callback`;
@@ -42,7 +39,8 @@ export default function ConectarClient() {
 
   async function handleConnect(channel: "whatsapp" | "instagram" | "messenger" | "mercado_libre" | "tiktok") {
     if (channel === "whatsapp") {
-      setShowWhatsAppProviderModal(true);
+      // Redirigir directamente a la página de Z-API
+      router.push("/whatsapp");
       return;
     }
 
@@ -58,43 +56,6 @@ export default function ConectarClient() {
     }
     setLoading(channel);
     window.location.href = url;
-  }
-
-  async function handleWhatsappProviderSelect(provider: "meta" | "twilio") {
-    setShowWhatsAppProviderModal(false);
-
-    if (provider === "meta") {
-      if (!whatsappUrl) {
-        alert(t.conectar.missingAppId);
-        return;
-      }
-      setLoading("whatsapp");
-      window.location.href = whatsappUrl;
-    } else if (provider === "twilio") {
-      setShowTwilioModal(true);
-    }
-  }
-
-  async function handleTwilioConnect(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading("whatsapp");
-
-    const res = await fetch("/api/oauth/whatsapp/twilio", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(twilioForm),
-    });
-
-    if (res.ok) {
-      setShowTwilioModal(false);
-      setTwilioForm({ accountSid: "", authToken: "", phoneNumber: "" });
-      alert("WhatsApp conectado exitosamente vía Twilio");
-    } else {
-      const data = await res.json();
-      alert(data.error || "Error al conectar WhatsApp");
-    }
-
-    setLoading(null);
   }
 
   async function handleTelegramConnect(e: React.FormEvent) {
@@ -386,32 +347,7 @@ export default function ConectarClient() {
         </div>
       )}
 
-      {/* WhatsApp Provider Selection Modal */}
-      {showWhatsAppProviderModal && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6">
-            <h2 className="text-xl font-bold text-[#111b21]">Conectar WhatsApp</h2>
-            <p className="mt-2 text-sm text-gray-500">
-              Elige cómo quieres conectar tu WhatsApp:
-            </p>
-            <div className="mt-4 space-y-3">
-              <button
-                onClick={() => handleWhatsappProviderSelect("meta")}
-                className="w-full rounded-lg border border-gray-300 bg-white p-4 text-left hover:bg-gray-50"
-              >
-                <div className="font-semibold text-[#111b21]">Meta Business API</div>
-                <div className="mt-1 text-sm text-gray-500">
-                  Usa tu WhatsApp Business configurado en Meta Developer Console
-                </div>
-              </button>
-              <button
-                onClick={() => handleWhatsappProviderSelect("twilio")}
-                className="w-full rounded-lg border border-gray-300 bg-white p-4 text-left hover:bg-gray-50"
-              >
-                <div className="font-semibold text-[#111b21]">Twilio</div>
-                <div className="mt-1 text-sm text-gray-500">
-                  Conecta usando tu cuenta de Twilio con tu propio número
-                </div>
+
               </button>
             </div>
             <div className="mt-4 flex justify-end">
@@ -422,75 +358,6 @@ export default function ConectarClient() {
                 Cancelar
               </button>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Twilio Form Modal */}
-      {showTwilioModal && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6">
-            <h2 className="text-xl font-bold text-[#111b21]">Conectar WhatsApp vía Twilio</h2>
-            <p className="mt-2 text-sm text-gray-500">
-              Ingresa tus credenciales de Twilio
-            </p>
-            <form onSubmit={handleTwilioConnect} className="mt-4 space-y-4">
-              <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Account SID *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={twilioForm.accountSid}
-                  onChange={(e) => setTwilioForm({ ...twilioForm, accountSid: e.target.value })}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-[#25d366] focus:ring-1 focus:ring-[#25d366]"
-                  placeholder="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Auth Token *
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={twilioForm.authToken}
-                  onChange={(e) => setTwilioForm({ ...twilioForm, authToken: e.target.value })}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-[#25d366] focus:ring-1 focus:ring-[#25d366]"
-                  placeholder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">
-                  Número de teléfono (con código de país) *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={twilioForm.phoneNumber}
-                  onChange={(e) => setTwilioForm({ ...twilioForm, phoneNumber: e.target.value })}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-[#25d366] focus:ring-1 focus:ring-[#25d366]"
-                  placeholder="+1234567890"
-                />
-              </div>
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowTwilioModal(false)}
-                  className="rounded-lg border border-gray-300 px-4 py-2 font-medium text-gray-700 hover:bg-gray-50"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading === "whatsapp"}
-                  className="rounded-lg bg-[#25d366] px-4 py-2 font-semibold text-white transition hover:bg-[#1ebe5b] disabled:opacity-60"
-                >
-                  {loading === "whatsapp" ? "Conectando..." : "Conectar"}
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       )}
