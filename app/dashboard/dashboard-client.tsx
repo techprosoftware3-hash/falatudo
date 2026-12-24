@@ -12,6 +12,7 @@ import type { Conversation, Message } from "@/lib/supabase/types";
 type ConversationWithLast = Conversation & {
   lastMessage?: Message;
   auto_reply_enabled?: boolean;
+  ai_enabled?: boolean;
 };
 
 const BCP47: Record<Locale, string> = {
@@ -273,6 +274,15 @@ export default function DashboardClient() {
                     Conectar
                   </button>
                   <button
+                    onClick={() => { router.push("/whatsapp"); setShowMenu(false); }}
+                    className="flex w-full items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                  >
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </svg>
+                    Mi WhatsApp
+                  </button>
+                  <button
                     onClick={() => { router.push("/analytics"); setShowMenu(false); }}
                     className="flex w-full items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                   >
@@ -444,21 +454,36 @@ export default function DashboardClient() {
                   </p>
                 </div>
               </div>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={selected.auto_reply_enabled ?? false}
-                  onChange={async (e) => {
-                    await supabase
-                      .from("conversations")
-                      .update({ auto_reply_enabled: e.target.checked })
-                      .eq("id", selected.id);
-                    loadConversations();
-                  }}
-                  className="h-4 w-4 accent-[#25d366]"
-                />
-                <span className="text-gray-600">Auto-responder IA</span>
-              </label>
+              <div className="flex items-center gap-4">
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={selected.auto_reply_enabled ?? false}
+                    onChange={async (e) => {
+                      await supabase
+                        .from("conversations")
+                        .update({ auto_reply_enabled: e.target.checked })
+                        .eq("id", selected.id);
+                    }}
+                    className="h-4 w-4 accent-[#25d366]"
+                  />
+                  <span className="text-gray-600">Auto-responder IA</span>
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={selected.ai_enabled ?? true}
+                    onChange={async (e) => {
+                      await supabase
+                        .from("conversations")
+                        .update({ ai_enabled: e.target.checked })
+                        .eq("id", selected.id);
+                    }}
+                    className="h-4 w-4 accent-[#25d366]"
+                  />
+                  <span className="text-gray-600">IA Activa</span>
+                </label>
+              </div>
             </header>
 
             <div className="flex-1 space-y-1 overflow-y-auto px-6 py-4">
